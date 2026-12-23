@@ -213,6 +213,15 @@ class NPOClient:
             track_info = soup.find(class_=["track_history_item", "track-title"])
 
             if track_info:
+                # Current layout: <a><b>Artist</b> Title</a>
+                artist_tag = track_info.find("b")
+                if artist_tag:
+                    artist = artist_tag.get_text(strip=True)
+                    artist_tag.extract()
+                    title = track_info.get_text(strip=True)
+                    if artist and title:
+                        return {"artist": artist, "title": title}
+
                 # Try to find artist and title elements
                 artist_elem = track_info.find(class_=["track-artist", "artist"])
                 title_elem = track_info.find(class_=["track-name", "title"])

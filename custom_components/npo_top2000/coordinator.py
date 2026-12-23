@@ -1,14 +1,17 @@
 """DataUpdateCoordinator for NPO Top 2000 integration."""
 import logging
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Optional
 
 import aiohttp
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
+    CONF_ENABLE_NOTIFICATIONS,
+    DEFAULT_ENABLE_NOTIFICATIONS,
     DOMAIN,
     DEFAULT_UPDATE_INTERVAL,
 )
@@ -25,6 +28,7 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
     def __init__(
         self,
         hass: HomeAssistant,
+        entry: ConfigEntry,
         session: aiohttp.ClientSession,
         db_manager: DatabaseManager,
         update_interval: int = DEFAULT_UPDATE_INTERVAL,
@@ -36,10 +40,15 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
 
         # Track last known song to detect changes
         self._last_song_id: Optional[int] = None
+        self._detected_at: Optional[str] = None
+        self._notifications_enabled = entry.data.get(
+            CONF_ENABLE_NOTIFICATIONS, DEFAULT_ENABLE_NOTIFICATIONS
+        )
 
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=entry,
             name=DOMAIN,
             update_interval=timedelta(seconds=update_interval),
         )
@@ -94,6 +103,7 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                     song_match["title"],
                 )
                 self._last_song_id = song_id
+                self._detected_at = datetime.now().isoformat()
 
                 # Step 3: Fetch cover art (only when song changes)
                 # Pass NPO's cover art URL if available
@@ -108,15 +118,17 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                 )
 
                 # Step 5: Check notification rules and send notifications
-                await self._check_and_send_notifications(song_match, is_current=True)
+                if self._notifications_enabled:
+                    await self._check_and_send_notifications(song_match, is_current=True)
 
-                # Step 6: Check upcoming songs for notifications (only when song changes)
-                await self.async_check_upcoming_notifications()
+                    # Step 6: Check upcoming songs for notifications (only when song changes)
+                    await self.async_check_upcoming_notifications(song_match["position"])
 
             # Return coordinated data
             return {
                 "current_song": song_match,
                 "song_changed": song_changed,
+                "detected_at": self._detected_at,
                 "npo_metadata": npo_metadata,
             }
 
@@ -305,11 +317,8 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
             except Exception as err:
                 _LOGGER.error("Failed to send notification to %s: %s", target, err)
 
-    async def async_check_upcoming_notifications(self) -> None:
-        """Check if any upcoming songs match notification rules."""
-        if not self.data or not self.data.get("current_song"):
-            return
-
+    async def async_check_upcoming_notifications(self, current_position: int) -> None:
+        """Check if any songs after the current position match notification rules."""
         # Get notification settings
         settings = await self.db_manager.get_notification_settings()
 
@@ -318,7 +327,6 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
 
         # Get positions to check
         positions_to_check = settings.get("upcoming_notify_positions", [1, 2, 3])
-        current_position = self.data["current_song"]["position"]
 
         # Get upcoming songs (Top 2000 counts DOWN from 2000 to 1)
         for offset in positions_to_check:

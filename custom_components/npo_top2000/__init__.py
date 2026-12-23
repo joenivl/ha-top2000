@@ -19,7 +19,6 @@ from .const import (
 )
 from .coordinator import Top2000DataUpdateCoordinator
 from .database import DatabaseManager, install_bundled_database
-from .data_importer import import_top2000_data
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,8 +51,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Verify database is populated
         if not await db_manager.is_populated():
             _LOGGER.warning("Database is empty after initialization")
-            # Optionally: fall back to import if needed
-            # success = await import_top2000_data(db_manager)
         else:
             _LOGGER.info("Database ready with Top 2000 data")
 
@@ -68,6 +65,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     update_interval = entry.data.get(CONF_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL)
     coordinator = Top2000DataUpdateCoordinator(
         hass,
+        entry,
         session,
         db_manager,
         update_interval=update_interval,

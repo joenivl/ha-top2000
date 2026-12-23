@@ -40,7 +40,7 @@ FALLBACK_URL = "https://onlineradiobox.com/nl/radio2/"
 # MusicBrainz
 MUSICBRAINZ_APP_NAME = "NPO-Top2000-HA-Integration"
 MUSICBRAINZ_VERSION = "0.1.0"
-MUSICBRAINZ_CONTACT = "https://github.com/joeni/ha-top2000"
+MUSICBRAINZ_CONTACT = "https://github.com/joenivl/ha-top2000"
 
 # Sensor names
 SENSOR_CURRENT_SONG = "current_song"
