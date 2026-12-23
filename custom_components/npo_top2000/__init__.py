@@ -4,7 +4,6 @@ import logging
 import sqlite3
 from pathlib import Path
 
-import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant

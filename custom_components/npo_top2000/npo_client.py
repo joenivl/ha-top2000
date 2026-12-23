@@ -2,12 +2,10 @@
 import logging
 import aiohttp
 from bs4 import BeautifulSoup
-from datetime import datetime, timedelta
 from typing import Optional
 
 from .const import (
-    NPO_LIVE_URL,
-    NPO_STREAM_URL,
+    NPO_TRACKS_URL,
     FALLBACK_URL,
     HTTP_TIMEOUT_CONNECT,
     HTTP_TIMEOUT_READ,
@@ -23,67 +21,60 @@ class NPOClient:
     def __init__(self, session: aiohttp.ClientSession):
         """Initialize NPO client."""
         self.session = session
-        self._last_fetch: Optional[datetime] = None
-        self._cached_metadata: Optional[dict] = None
-        self._cache_duration = timedelta(seconds=30)
 
     async def get_current_metadata(self) -> Optional[dict]:
         """
-        Fetch current NPO Radio 2 metadata with 3-tier fallback.
+        Fetch the current NPO Radio 2 track, trying the lightest source first.
 
-        Returns dict with 'artist' and 'title' keys, or None if all strategies fail.
+        Returns dict with 'artist' and 'title' keys, or None if all sources fail.
         """
-        # Check cache first (30 second cache)
-        if self._cached_metadata and self._last_fetch:
-            if datetime.now() - self._last_fetch < self._cache_duration:
-                _LOGGER.debug("Returning cached metadata")
-                return self._cached_metadata
-
-        # Strategy 1: Try NPO website first
-        try:
-            metadata = await self._scrape_npo_website()
-            if metadata:
-                self._cache_metadata(metadata)
-                return metadata
-        except Exception as err:
-            _LOGGER.warning("NPO website scraping failed: %s", err)
-
-        # Strategy 2: Try Icecast metadata
-        try:
-            metadata = await self._fetch_icecast_metadata()
-            if metadata:
-                self._cache_metadata(metadata)
-                return metadata
-        except Exception as err:
-            _LOGGER.warning("Icecast metadata failed: %s", err)
-
-        # Strategy 3: Fallback to onlineradiobox
-        try:
-            metadata = await self._scrape_onlineradiobox()
-            if metadata:
-                self._cache_metadata(metadata)
-                return metadata
-        except Exception as err:
-            _LOGGER.error("All metadata sources failed: %s", err)
+        for fetch in (
+            self._fetch_npo_api,
+            self._scrape_npo_website,
+            self._scrape_onlineradiobox,
+        ):
+            try:
+                if metadata := await fetch():
+                    return metadata
+            except Exception as err:
+                _LOGGER.debug("%s failed: %s", fetch.__name__, err)
 
         return None
 
-    def _cache_metadata(self, metadata: dict) -> None:
-        """Cache metadata."""
-        self._cached_metadata = metadata
-        self._last_fetch = datetime.now()
-        _LOGGER.debug("Cached metadata: %s - %s", metadata.get("artist"), metadata.get("title"))
+    async def _fetch_npo_api(self) -> Optional[dict]:
+        """Primary strategy: small JSON endpoint with recently played tracks."""
+        async with self.session.get(
+            NPO_TRACKS_URL,
+            timeout=aiohttp.ClientTimeout(total=HTTP_TIMEOUT_READ),
+            headers={"User-Agent": HTTP_USER_AGENT},
+        ) as resp:
+            resp.raise_for_status()
+            tracks = (await resp.json()).get("data")
+
+        if not tracks:
+            return None
+
+        # First track is the most recent (currently playing or just played)
+        track = tracks[0]
+        if not track.get("artist") or not track.get("title"):
+            return None
+
+        return {
+            "artist": track["artist"],
+            "title": track["title"],
+            "cover_art_url": track.get("image_url_400x400"),
+        }
 
     async def _scrape_npo_website(self) -> Optional[dict]:
         """
-        Primary strategy: Scrape NPO Radio 2 homepage.
+        Secondary strategy: Scrape NPO Radio 2 homepage.
 
         The NPO homepage contains Next.js data with trackPlaysList showing recently played tracks.
         """
         _LOGGER.debug("Attempting to scrape NPO homepage")
 
         timeout = aiohttp.ClientTimeout(
-            total=None,
+            total=HTTP_TIMEOUT_READ,
             connect=HTTP_TIMEOUT_CONNECT,
             sock_read=HTTP_TIMEOUT_READ,
         )
@@ -147,44 +138,6 @@ class NPOClient:
                 _LOGGER.error("Failed to parse __NEXT_DATA__: %s", e)
                 return None
 
-    async def _fetch_icecast_metadata(self) -> Optional[dict]:
-        """
-        Secondary strategy: Fetch Icecast stream metadata.
-
-        NPO streams use Icecast which includes metadata in HTTP headers.
-        """
-        _LOGGER.debug("Attempting to fetch Icecast metadata")
-
-        timeout = aiohttp.ClientTimeout(
-            total=None,
-            connect=HTTP_TIMEOUT_CONNECT,
-            sock_read=5,  # Short read timeout for stream
-        )
-
-        headers = {
-            "User-Agent": HTTP_USER_AGENT,
-            "Icy-MetaData": "1",  # Request metadata
-        }
-
-        async with self.session.get(NPO_STREAM_URL, timeout=timeout, headers=headers) as resp:
-            if resp.status != 200:
-                raise Exception(f"HTTP {resp.status}")
-
-            # Check for ICY metadata in headers
-            icy_meta = resp.headers.get("icy-name") or resp.headers.get("ice-audio-info")
-
-            if icy_meta:
-                # Parse ICY metadata format: "Artist - Title"
-                if " - " in icy_meta:
-                    parts = icy_meta.split(" - ", 1)
-                    return {
-                        "artist": parts[0].strip(),
-                        "title": parts[1].strip(),
-                    }
-
-            _LOGGER.warning("No Icecast metadata found in stream headers")
-            return None
-
     async def _scrape_onlineradiobox(self) -> Optional[dict]:
         """
         Tertiary fallback: Scrape onlineradiobox.com.
@@ -194,7 +147,7 @@ class NPOClient:
         _LOGGER.debug("Attempting to scrape onlineradiobox.com")
 
         timeout = aiohttp.ClientTimeout(
-            total=None,
+            total=HTTP_TIMEOUT_READ,
             connect=HTTP_TIMEOUT_CONNECT,
             sock_read=HTTP_TIMEOUT_READ,
         )

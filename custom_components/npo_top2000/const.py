@@ -25,6 +25,7 @@ DEFAULT_UPCOMING_NOTIFY_POSITIONS = [1, 2, 3]  # Notify for next 3 upcoming song
 MIN_UPDATE_INTERVAL = 15  # seconds
 MAX_UPDATE_INTERVAL = 120  # seconds
 SCAN_INTERVAL = timedelta(seconds=DEFAULT_UPDATE_INTERVAL)
+IDLE_UPDATE_INTERVAL = 300  # seconds, used outside the Top 2000 broadcast
 
 # Database
 DB_NAME = "top2000.db"
@@ -33,8 +34,7 @@ EDITION_SIZE = 2000  # Songs with a higher position are not in the current editi
 CACHE_DURATION_HOURS = 24  # Cover art cache duration
 
 # NPO Radio 2 URLs
-NPO_LIVE_URL = "https://www.nporadio2.nl/live"
-NPO_STREAM_URL = "https://icecast.omroep.nl/radio2-bb-mp3"
+NPO_TRACKS_URL = "https://www.nporadio2.nl/api/tracks"
 FALLBACK_URL = "https://onlineradiobox.com/nl/radio2/"
 
 # MusicBrainz
