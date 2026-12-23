@@ -230,20 +230,20 @@ entities:
 ### Data Bronnen
 
 - **Top 2000 Data**: officiële lijst en statistieken van [NPO Radio 2](https://www.nporadio2.nl/top2000); oudere historie via [Top2000app/data](https://github.com/Top2000app/data)
-- **NPO Metadata**: NPO Radio 2 website scraping (3-tier fallback strategie)
+- **NPO Metadata**: NPO Radio 2 API, met de website en onlineradiobox als fallback
 - **Cover Art**: MusicBrainz Cover Art Archive API (gratis, geen API key vereist)
 
 ### Architectuur
 
 - **Database**: SQLite embedded database met 2000 nummers
-- **Update Coordinator**: Elke 30 seconden NPO metadata ophalen
+- **Update Coordinator**: Tijdens de uitzending elke 30 seconden (instelbaar) NPO metadata ophalen, daarbuiten elke 5 minuten
 - **Fuzzy Matching**: Automatische matching tussen NPO metadata en Top 2000 database
-- **Caching**: Cover art 24h cached, NPO metadata 30s cached
+- **Caching**: Nummers worden alleen opnieuw gematcht als er een ander nummer draait
 
 ### Componenten
 
 - **Database**: 2000+ nummers met position history, fun facts, en cover art
-- **NPO Scraper**: 3-tier fallback strategie voor real-time metadata
+- **NPO Client**: 3 bronnen met fallback voor real-time metadata
 - **Fuzzy Matching**: Automatische koppeling NPO metadata ↔ Top 2000 database
 - **Cover Art**: MusicBrainz API + NPO CDN
 - **Notificaties**: Configureerbaar via UI met artist/title regels
@@ -251,7 +251,7 @@ entities:
 ## FAQ
 
 **Q: Waarom zie ik geen data?**
-A: De integratie werkt alleen tijdens de Top 2000 uitzending (25-31 december). Buiten deze periode wordt er geen data van NPO Radio 2 opgehaald.
+A: De integratie werkt alleen tijdens de Top 2000 uitzending (25-31 december). Daarbuiten wordt elke 5 minuten gekeken; je ziet dan alleen iets als er toevallig een nummer uit de lijst draait.
 
 **Q: Kan ik position history van meerdere jaren zien?**
 A: Ja! De integratie bevat position history van 2018 t/m 2025. De sensor attributes tonen de posities uit vorige jaren en trends (↑/↓/→).

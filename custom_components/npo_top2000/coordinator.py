@@ -3,23 +3,36 @@ import logging
 import json
 from datetime import datetime, timedelta
 from typing import Optional
+from zoneinfo import ZoneInfo
 
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_ENABLE_NOTIFICATIONS,
     DEFAULT_ENABLE_NOTIFICATIONS,
     DOMAIN,
     DEFAULT_UPDATE_INTERVAL,
+    IDLE_UPDATE_INTERVAL,
 )
 from .database import DatabaseManager
 from .npo_client import NPOClient
 from .coverart import CoverArtClient
 
 _LOGGER = logging.getLogger(__name__)
+
+
+BROADCAST_TIMEZONE = ZoneInfo("Europe/Amsterdam")
+
+
+def _is_broadcast_period() -> bool:
+    """Return if the Top 2000 is on air (25-31 December, Dutch time)."""
+    now = dt_util.now(BROADCAST_TIMEZONE)
+    # Include the evening before, so the switch happens before the first song
+    return now.month == 12 and (now.day >= 25 or (now.day == 24 and now.hour >= 23))
 
 
 class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
@@ -41,6 +54,12 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
         # Track last known song to detect changes
         self._last_song_id: Optional[int] = None
         self._detected_at: Optional[str] = None
+
+        # Last looked up track and its match, to avoid matching it again
+        self._last_track: Optional[tuple] = None
+        self._last_match: Optional[dict] = None
+
+        self._broadcast_interval = timedelta(seconds=update_interval)
         self._notifications_enabled = entry.data.get(
             CONF_ENABLE_NOTIFICATIONS, DEFAULT_ENABLE_NOTIFICATIONS
         )
@@ -61,30 +80,31 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
         - current_song: Song data dict or None
         - song_changed: Boolean indicating if song changed since last update
         """
+        self.update_interval = (
+            self._broadcast_interval
+            if _is_broadcast_period()
+            else max(self._broadcast_interval, timedelta(seconds=IDLE_UPDATE_INTERVAL))
+        )
+
         try:
             # Step 1: Fetch current NPO metadata
             _LOGGER.debug("Fetching NPO Radio 2 metadata")
             npo_metadata = await self.npo_client.get_current_metadata()
 
             if not npo_metadata:
-                _LOGGER.warning("No metadata available from NPO")
-                # Return last known state or unavailable
-                return {
-                    "current_song": None,
-                    "song_changed": False,
-                    "error": "No metadata available",
-                }
+                raise UpdateFailed("No metadata available from NPO Radio 2")
 
             artist = npo_metadata.get("artist")
             title = npo_metadata.get("title")
 
-            _LOGGER.info("Current NPO track: %s - %s", artist, title)
-
-            # Step 2: Match against Top 2000 database
-            song_match = await self.db_manager.match_song(artist, title)
+            # Step 2: Match against Top 2000 database (only when the track changes)
+            if (artist, title) != self._last_track:
+                _LOGGER.debug("Current NPO track: %s - %s", artist, title)
+                self._last_match = await self.db_manager.match_song(artist, title)
+                self._last_track = (artist, title)
+            song_match = self._last_match
 
             if not song_match:
-                _LOGGER.warning("No match found in Top 2000 database for %s - %s", artist, title)
                 return {
                     "current_song": None,
                     "song_changed": False,
@@ -132,9 +152,10 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                 "npo_metadata": npo_metadata,
             }
 
+        except UpdateFailed:
+            raise
         except Exception as err:
-            _LOGGER.error("Error updating data: %s", err)
-            raise UpdateFailed(f"Error communicating with NPO Radio 2: {err}")
+            raise UpdateFailed(f"Error updating Top 2000 data: {err}") from err
 
     async def _fetch_and_cache_cover_art(self, song_data: dict, npo_cover_url: Optional[str] = None) -> None:
         """Fetch and cache cover art for a song."""

@@ -11,7 +11,6 @@ from typing import Optional
 from rapidfuzz import fuzz
 
 from .const import (
-    DB_NAME,
     CACHE_DURATION_HOURS,
     CURRENT_EDITION,
     EDITION_SIZE,
@@ -277,11 +276,11 @@ class DatabaseManager:
                     best_match["fun_facts"] = [fact[0] for fact in facts]
 
                 # Get position history
-                best_match["position_history"] = await self.get_position_history(best_match["id"])
+                best_match["position_history"] = await self._read_position_history(db, best_match["id"])
 
                 return best_match
 
-            _LOGGER.warning(
+            _LOGGER.debug(
                 "No match found for '%s - %s' (best score: %.1f)",
                 artist,
                 title,
@@ -320,7 +319,7 @@ class DatabaseManager:
                     song["fun_facts"] = [fact[0] for fact in facts]
 
                 # Get position history
-                song["position_history"] = await self.get_position_history(song["id"])
+                song["position_history"] = await self._read_position_history(db, song["id"])
 
                 return song
 
@@ -385,7 +384,7 @@ class DatabaseManager:
                         "cover_art_url": row[5],
                     }
                     # Get position history for each upcoming song
-                    song_data["position_history"] = await self.get_position_history(row[0])
+                    song_data["position_history"] = await self._read_position_history(db, row[0])
                     upcoming.append(song_data)
 
                 return upcoming
@@ -509,34 +508,27 @@ class DatabaseManager:
             )
             await db.commit()
 
-    async def get_position_history(self, song_id: int, limit: int = 5) -> list[dict]:
+    @staticmethod
+    async def _read_position_history(
+        db: aiosqlite.Connection, song_id: int, limit: int = 5
+    ) -> list[dict]:
         """
         Get position history for a song.
 
         Returns list of {year, position} dicts, ordered by year descending.
         Excludes the current edition to show historical trends only.
         """
-        async with aiosqlite.connect(self.db_path) as db:
-            async with db.execute(
-                """
-                SELECT year, position
-                FROM position_history
-                WHERE song_id = ? AND year < ?
-                ORDER BY year DESC
-                LIMIT ?
-                """,
-                (song_id, CURRENT_EDITION, limit),
-            ) as cursor:
-                rows = await cursor.fetchall()
-
-                history = []
-                for row in rows:
-                    history.append({
-                        "year": row[0],
-                        "position": row[1],
-                    })
-
-                return history
+        async with db.execute(
+            """
+            SELECT year, position
+            FROM position_history
+            WHERE song_id = ? AND year < ?
+            ORDER BY year DESC
+            LIMIT ?
+            """,
+            (song_id, CURRENT_EDITION, limit),
+        ) as cursor:
+            return [{"year": row[0], "position": row[1]} async for row in cursor]
 
     async def add_position_history(
         self,
