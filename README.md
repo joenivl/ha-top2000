@@ -8,7 +8,7 @@ Een Home Assistant HACS custom integration voor de NPO Radio 2 Top 2000, met rea
   - Positie in de lijst
   - Artiest en titel
   - Release jaar
-  - Cover art (via MusicBrainz)
+  - Cover art (via NPO, met MusicBrainz als fallback)
   - Position history (posities uit vorige jaren)
   - Position trend (gestegen/gedaald t.o.v. vorig jaar)
   - Fun facts (optioneel)
@@ -18,8 +18,9 @@ Een Home Assistant HACS custom integration voor de NPO Radio 2 Top 2000, met rea
   - Inclusief cover art en position history per nummer
   - Updates alleen wanneer het huidige nummer verandert
 
-- **Automatische Data Import**: Downloadt en importeert automatisch alle 2000 nummers van de Top 2000 2025
-  - Importeert position history van meerdere jaren (default: 2023, 2024, 2025)
+- **Automatische Data Import**: Bevat alle 2000 nummers van de Top 2000 2026
+  - Inclusief position history van 2018 t/m 2025
+  - Bij een update van de integratie wordt de nieuwe lijst automatisch geïnstalleerd; je notificatie-instellingen blijven behouden
   - Trend berekening: zie hoe nummers stijgen (↑), dalen (↓) of gelijk blijven (→) t.o.v. vorig jaar
 
 - **Notificaties**: Ontvang notificaties wanneer je favoriete artiest of nummer wordt afgespeeld
@@ -38,7 +39,7 @@ Een Home Assistant HACS custom integration voor de NPO Radio 2 Top 2000, met rea
 2. Ga naar "Integrations"
 3. Klik op de 3 stipjes rechtsboven → "Custom repositories"
 4. Voeg toe:
-   - Repository: `https://github.com/joeni/ha-top2000`
+   - Repository: `https://github.com/joenivl/ha-top2000`
    - Category: `Integration`
 5. Klik op "NPO Radio 2 Top 2000" in de lijst
 6. Klik op "Download"
@@ -96,7 +97,7 @@ De notificatie verschijnt automatisch wanneer een matchend nummer wordt afgespee
 
 ## Sensor Attributes
 
-### Current Song Sensor (`sensor.npo_top2000_current_song`)
+### Current Song Sensor (`sensor.npo_top_2000_current_song`)
 
 **State**: `#1: Queen - Bohemian Rhapsody`
 
@@ -117,12 +118,12 @@ position_history:
     position: 2
 position_trend: "↑ 1"
 position_trend_direction: "up"
-fun_fact_1: "Dit nummer werd opgenomen in 3 weken..."
-fun_fact_2: "Freddie Mercury schreef dit nummer..."
-fun_fact_3: "Het nummer bestaat uit 6 verschillende delen"
+fun_fact_1: "Te lang voor de radio, vond men. Tot dj Kenny Everett hem in één weekend veertien keer draaide..."
+fun_fact_2: "Stond al 23 keer op nummer 1..."
+fun_fact_3: "Nog nooit een editie gemist..."
 ```
 
-### Upcoming Songs Sensor (`sensor.npo_top2000_upcoming_songs`)
+### Upcoming Songs Sensor (`sensor.npo_top_2000_upcoming_songs`)
 
 **State**: `10` (aantal songs)
 
@@ -191,20 +192,20 @@ automation:
   - alias: "Top 2000 - Stuur naar mobile app"
     trigger:
       - platform: state
-        entity_id: sensor.npo_top2000_current_song
+        entity_id: sensor.npo_top_2000_current_song
     condition:
       - condition: template
-        value_template: "{{ 'Queen' in state_attr('sensor.npo_top2000_current_song', 'artist') }}"
+        value_template: "{{ 'Queen' in state_attr('sensor.npo_top_2000_current_song', 'artist') }}"
     action:
       - service: notify.mobile_app_iphone
         data:
           title: "Top 2000"
           message: >
-            Nu op Radio 2: #{{ state_attr('sensor.npo_top2000_current_song', 'position') }}
-            {{ state_attr('sensor.npo_top2000_current_song', 'artist') }} -
-            {{ state_attr('sensor.npo_top2000_current_song', 'title') }}
+            Nu op Radio 2: #{{ state_attr('sensor.npo_top_2000_current_song', 'position') }}
+            {{ state_attr('sensor.npo_top_2000_current_song', 'artist') }} -
+            {{ state_attr('sensor.npo_top_2000_current_song', 'title') }}
           data:
-            image: "{{ state_attr('sensor.npo_top2000_current_song', 'cover_art_url') }}"
+            image: "{{ state_attr('sensor.npo_top_2000_current_song', 'cover_art_url') }}"
 ```
 
 ## Lovelace Card Voorbeeld
@@ -213,14 +214,14 @@ automation:
 type: entities
 title: NPO Top 2000
 entities:
-  - entity: sensor.npo_top2000_current_song
+  - entity: sensor.npo_top_2000_current_song
     name: Nu op Radio 2
     secondary_info: last-updated
   - type: attribute
-    entity: sensor.npo_top2000_current_song
+    entity: sensor.npo_top_2000_current_song
     attribute: position_trend
     name: Trend t.o.v. vorig jaar
-  - entity: sensor.npo_top2000_upcoming_songs
+  - entity: sensor.npo_top_2000_upcoming_songs
     name: Komende nummers
 ```
 
@@ -228,7 +229,7 @@ entities:
 
 ### Data Bronnen
 
-- **Top 2000 Data**: [Top2000app/data GitHub](https://github.com/Top2000app/data)
+- **Top 2000 Data**: officiële lijst en statistieken van [NPO Radio 2](https://www.nporadio2.nl/top2000); oudere historie via [Top2000app/data](https://github.com/Top2000app/data)
 - **NPO Metadata**: NPO Radio 2 website scraping (3-tier fallback strategie)
 - **Cover Art**: MusicBrainz Cover Art Archive API (gratis, geen API key vereist)
 
@@ -253,10 +254,10 @@ entities:
 A: De integratie werkt alleen tijdens de Top 2000 uitzending (25-31 december). Buiten deze periode wordt er geen data van NPO Radio 2 opgehaald.
 
 **Q: Kan ik position history van meerdere jaren zien?**
-A: Ja! De integratie importeert automatisch position history van 2023, 2024 en 2025. De sensor attributes tonen de posities uit vorige jaren en trends (↑/↓/→).
+A: Ja! De integratie bevat position history van 2018 t/m 2025. De sensor attributes tonen de posities uit vorige jaren en trends (↑/↓/→).
 
 **Q: Kan ik meer jaren importeren?**
-A: Ja, de database ondersteunt position history van meerdere jaren (2018-2025). Nieuwe jaren worden automatisch toegevoegd wanneer beschikbaar.
+A: Ja, de database ondersteunt position history van meerdere jaren (2018-2026). Een nieuwe editie komt mee met een update van de integratie.
 
 **Q: Werkt dit ook met andere radio stations?**
 A: Nee, deze integratie is specifiek voor NPO Radio 2 en de Top 2000.
@@ -266,7 +267,7 @@ A: Nee, deze integratie is specifiek voor NPO Radio 2 en de Top 2000.
 - [x] Notification platform met UI voor regels ✅
 - [x] Position history tracking (meerdere jaren) ✅
 - [x] Cover art via MusicBrainz ✅
-- [x] Fun facts generation met OpenAI (GPT-4o-mini) ✅
+- [x] Fun facts op basis van de officiële Top 2000-statistieken, plus handgeschreven weetjes ✅
 - [x] Multiple notification targets (mobile, persistent, etc.) ✅
 - [x] Upcoming song notifications ✅
 - [ ] Custom Lovelace card

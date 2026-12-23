@@ -1,6 +1,7 @@
 """The NPO Radio 2 Top 2000 integration."""
 import asyncio
 import logging
+import sqlite3
 from pathlib import Path
 
 import aiohttp
@@ -9,10 +10,15 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import DOMAIN, DB_NAME, CONF_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL
+from .const import (
+    DOMAIN,
+    DB_NAME,
+    CONF_UPDATE_INTERVAL,
+    CURRENT_EDITION,
+    DEFAULT_UPDATE_INTERVAL,
+)
 from .coordinator import Top2000DataUpdateCoordinator
-from .database import DatabaseManager
-from .data_importer import import_top2000_data
+from .database import DatabaseManager, install_bundled_database
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,18 +35,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     db_dir.mkdir(parents=True, exist_ok=True)
     db_path = db_dir / DB_NAME
 
-    # If database doesn't exist in storage, copy it from integration folder
-    if not db_path.exists():
-        _LOGGER.info("First run: copying pre-populated database to storage")
-        source_db = Path(__file__).parent / "data" / DB_NAME
-
-        if source_db.exists():
-            import shutil
-            # Run blocking file copy in thread to avoid blocking event loop
-            await asyncio.to_thread(shutil.copy2, source_db, db_path)
-            _LOGGER.info("Database copied successfully from integration")
-        else:
-            _LOGGER.warning("Source database not found at %s, will create empty database", source_db)
+    # Copy the bundled database on first run, or when it contains a newer edition
+    source_db = Path(__file__).parent / "data" / DB_NAME
+    try:
+        if await asyncio.to_thread(install_bundled_database, source_db, db_path):
+            _LOGGER.info("Installed Top 2000 %d database", CURRENT_EDITION)
+    except (OSError, sqlite3.Error) as err:
+        _LOGGER.error("Failed to install Top 2000 %d database: %s", CURRENT_EDITION, err)
 
     db_manager = DatabaseManager(db_path)
 
@@ -50,8 +51,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Verify database is populated
         if not await db_manager.is_populated():
             _LOGGER.warning("Database is empty after initialization")
-            # Optionally: fall back to import if needed
-            # success = await import_top2000_data(db_manager)
         else:
             _LOGGER.info("Database ready with Top 2000 data")
 
@@ -66,6 +65,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     update_interval = entry.data.get(CONF_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL)
     coordinator = Top2000DataUpdateCoordinator(
         hass,
+        entry,
         session,
         db_manager,
         update_interval=update_interval,

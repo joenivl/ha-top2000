@@ -1,6 +1,5 @@
 """Sensor platform for NPO Top 2000 integration."""
 import logging
-from datetime import datetime
 from typing import Any, Optional
 
 from homeassistant.components.sensor import SensorEntity
@@ -92,7 +91,7 @@ class CurrentSongSensor(CoordinatorEntity, SensorEntity):
             ATTR_TITLE: song.get("title"),
             ATTR_YEAR: song.get("year"),
             ATTR_COVER_ART_URL: song.get("cover_art_url"),
-            ATTR_DETECTED_AT: datetime.now().isoformat(),
+            ATTR_DETECTED_AT: self.coordinator.data.get("detected_at"),
         }
 
         # Add fun facts (up to 3)
@@ -170,6 +169,11 @@ class UpcomingSongsSensor(CoordinatorEntity, SensorEntity):
             attrs[ATTR_CURRENT_POSITION] = self.coordinator.data["current_song"].get("position")
 
         return attrs
+
+    async def async_added_to_hass(self) -> None:
+        """Load upcoming songs for the song found before this entity existed."""
+        await super().async_added_to_hass()
+        await self._async_update_upcoming()
 
     @callback
     def _handle_coordinator_update(self) -> None:
