@@ -1,6 +1,10 @@
 """Database manager for NPO Radio 2 Top 2000 integration."""
 import aiosqlite
 import logging
+import os
+import shutil
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 from datetime import datetime, timedelta
 from typing import Optional
@@ -9,6 +13,8 @@ from rapidfuzz import fuzz
 from .const import (
     DB_NAME,
     CACHE_DURATION_HOURS,
+    CURRENT_EDITION,
+    EDITION_SIZE,
     FUZZY_MATCH_THRESHOLD,
 )
 
@@ -92,6 +98,47 @@ CREATE TABLE IF NOT EXISTS notification_settings (
 """
 
 
+def install_bundled_database(source_db: Path, db_path: Path) -> bool:
+    """
+    Install the bundled database when the stored one is missing or outdated.
+
+    Notification rules and settings from the stored database are preserved.
+    Blocking; run in a thread. Returns True if the database was (re)installed.
+    """
+    user_data = {}
+
+    if db_path.exists():
+        with closing(sqlite3.connect(db_path)) as db:
+            if db.execute("PRAGMA user_version").fetchone()[0] >= CURRENT_EDITION:
+                return False
+
+            tables = {
+                row[0]
+                for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+            }
+            for table in ("notification_rules", "notification_settings"):
+                if table in tables:
+                    cursor = db.execute(f"SELECT * FROM {table}")
+                    columns = [col[0] for col in cursor.description]
+                    user_data[table] = (columns, cursor.fetchall())
+
+    # Build the new database next to the old one, so a failure leaves the old one intact
+    tmp_path = db_path.with_suffix(".tmp")
+    shutil.copyfile(source_db, tmp_path)
+
+    with closing(sqlite3.connect(tmp_path)) as db:
+        for table, (columns, rows) in user_data.items():
+            db.executemany(
+                f"INSERT OR REPLACE INTO {table} ({', '.join(columns)}) "
+                f"VALUES ({', '.join('?' * len(columns))})",
+                rows,
+            )
+        db.commit()
+
+    os.replace(tmp_path, db_path)
+    return True
+
+
 class DatabaseManager:
     """Manage SQLite database for Top 2000 data."""
 
@@ -172,12 +219,14 @@ class DatabaseManager:
         async with aiosqlite.connect(self.db_path) as db:
             # Get all songs for fuzzy matching
             async with db.execute(
-                "SELECT id, position, artist, title, year, cover_art_url, cover_art_cached_at FROM songs"
+                "SELECT id, position, artist, title, year, cover_art_url, cover_art_cached_at FROM songs WHERE position <= ?",
+                (EDITION_SIZE,),
             ) as cursor:
                 songs = await cursor.fetchall()
 
             best_match = None
             best_score = 0
+            best_exact_score = 0
 
             for song in songs:
                 # Fuzzy match on both artist and title
@@ -188,8 +237,18 @@ class DatabaseManager:
                 # Combined score (weighted average)
                 combined_score = (artist_score + title_score) / 2
 
-                if combined_score > best_score and combined_score >= FUZZY_MATCH_THRESHOLD:
+                if combined_score < FUZZY_MATCH_THRESHOLD or combined_score < best_score:
+                    continue
+
+                # Partial matches often tie (e.g. "One" and "One Love"), so
+                # prefer the song whose full artist and title are closest
+                exact_score = fuzz.ratio(artist.lower(), song[2].lower()) + fuzz.ratio(
+                    title.lower(), song[3].lower()
+                )
+
+                if combined_score > best_score or exact_score > best_exact_score:
                     best_score = combined_score
+                    best_exact_score = exact_score
                     best_match = {
                         "id": song[0],
                         "position": song[1],
@@ -455,18 +514,18 @@ class DatabaseManager:
         Get position history for a song.
 
         Returns list of {year, position} dicts, ordered by year descending.
-        Excludes current year (2025) to show historical trends only.
+        Excludes the current edition to show historical trends only.
         """
         async with aiosqlite.connect(self.db_path) as db:
             async with db.execute(
                 """
                 SELECT year, position
                 FROM position_history
-                WHERE song_id = ? AND year < 2025
+                WHERE song_id = ? AND year < ?
                 ORDER BY year DESC
                 LIMIT ?
                 """,
-                (song_id, limit),
+                (song_id, CURRENT_EDITION, limit),
             ) as cursor:
                 rows = await cursor.fetchall()
 

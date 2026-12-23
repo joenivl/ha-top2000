@@ -139,6 +139,10 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
             song_data["cover_art_url"] = npo_cover_url
             return
 
+        # Use the cover art shipped with the database
+        if song_data.get("cover_art_url"):
+            return
+
         # Check if already cached from previous run
         if await self.db_manager.is_cover_art_cached(song_id):
             _LOGGER.debug("Cover art already cached for song %d", song_id)

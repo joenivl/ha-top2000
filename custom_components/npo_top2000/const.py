@@ -28,6 +28,8 @@ SCAN_INTERVAL = timedelta(seconds=DEFAULT_UPDATE_INTERVAL)
 
 # Database
 DB_NAME = "top2000.db"
+CURRENT_EDITION = 2026  # Must equal PRAGMA user_version of the bundled database
+EDITION_SIZE = 2000  # Songs with a higher position are not in the current edition
 CACHE_DURATION_HOURS = 24  # Cover art cache duration
 
 # NPO Radio 2 URLs

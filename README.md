@@ -18,8 +18,9 @@ Een Home Assistant HACS custom integration voor de NPO Radio 2 Top 2000, met rea
   - Inclusief cover art en position history per nummer
   - Updates alleen wanneer het huidige nummer verandert
 
-- **Automatische Data Import**: Downloadt en importeert automatisch alle 2000 nummers van de Top 2000 2025
-  - Importeert position history van meerdere jaren (default: 2023, 2024, 2025)
+- **Automatische Data Import**: Bevat alle 2000 nummers van de Top 2000 2026
+  - Inclusief position history van 2018 t/m 2025
+  - Bij een update van de integratie wordt de nieuwe lijst automatisch geïnstalleerd; je notificatie-instellingen blijven behouden
   - Trend berekening: zie hoe nummers stijgen (↑), dalen (↓) of gelijk blijven (→) t.o.v. vorig jaar
 
 - **Notificaties**: Ontvang notificaties wanneer je favoriete artiest of nummer wordt afgespeeld
@@ -253,10 +254,10 @@ entities:
 A: De integratie werkt alleen tijdens de Top 2000 uitzending (25-31 december). Buiten deze periode wordt er geen data van NPO Radio 2 opgehaald.
 
 **Q: Kan ik position history van meerdere jaren zien?**
-A: Ja! De integratie importeert automatisch position history van 2023, 2024 en 2025. De sensor attributes tonen de posities uit vorige jaren en trends (↑/↓/→).
+A: Ja! De integratie bevat position history van 2018 t/m 2025. De sensor attributes tonen de posities uit vorige jaren en trends (↑/↓/→).
 
 **Q: Kan ik meer jaren importeren?**
-A: Ja, de database ondersteunt position history van meerdere jaren (2018-2025). Nieuwe jaren worden automatisch toegevoegd wanneer beschikbaar.
+A: Ja, de database ondersteunt position history van meerdere jaren (2018-2026). Een nieuwe editie komt mee met een update van de integratie.
 
 **Q: Werkt dit ook met andere radio stations?**
 A: Nee, deze integratie is specifiek voor NPO Radio 2 en de Top 2000.
