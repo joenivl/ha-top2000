@@ -63,6 +63,7 @@ class NPOClient:
             "artist": track["artist"],
             "title": track["title"],
             "cover_art_url": track.get("image_url_400x400"),
+            "ends_at": track.get("enddatetime"),
         }
 
     async def _scrape_npo_website(self) -> Optional[dict]:
