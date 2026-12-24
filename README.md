@@ -46,7 +46,7 @@ Kopieer de map `custom_components/npo_top2000` naar `<config>/custom_components/
 
 </details>
 
-Bij het toevoegen kies je het aantal komende nummers (10 of 20), hoe vaak hij ververst (15 tot 120 seconden) en of je meldingen wilt. Later wijzigen? Verwijder de integratie en voeg hem opnieuw toe; je meldingsregels blijven bewaard.
+Bij het toevoegen kies je het aantal komende nummers (10 of 20), hoe vaak hij ververst als er geen nummer draait (15 tot 120 seconden) en of je meldingen wilt. Later wijzigen? Verwijder de integratie en voeg hem opnieuw toe; je meldingsregels blijven bewaard.
 
 ## Dashboardkaart
 

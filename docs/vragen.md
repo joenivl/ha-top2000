@@ -18,7 +18,12 @@ Het laatste nummer blijft nog 2 minuten staan nadat het is afgelopen. Daarna zie
 
 ## Hoe snel verschijnt een nieuw nummer?
 
-Tijdens de uitzending meestal binnen het ingestelde interval, zodra NPO het nummer doorgeeft.
+Meestal binnen 10 seconden nadat NPO het doorgeeft. NPO stuurt mee wanneer een nummer afloopt, dus de integratie kijkt rond het einde vaker en midden in een nummer minder vaak:
+
+- Rond het einde van een nummer: elke 10 seconden
+- Tijdens een nummer: hooguit elke 90 seconden
+- Tijdens nieuws en reclame: jouw ingestelde interval, standaard 30 seconden
+- Buiten de uitzending: elke 5 minuten
 
 ## Waarom hebben sommige nummers minder historie?
 
