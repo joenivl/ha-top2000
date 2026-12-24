@@ -2,7 +2,7 @@
 
 # Meldingen
 
-Je krijgt alleen meldingen als **Notificaties inschakelen** aan staat en er minstens één regel is. Klik bij de integratie op **Configureren**.
+Je krijgt alleen meldingen tijdens de Top 2000, als **Notificaties inschakelen** aan staat en er minstens één regel is. Klik bij de integratie op **Configureren**.
 
 ## Regel toevoegen
 

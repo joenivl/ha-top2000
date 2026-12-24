@@ -16,6 +16,9 @@ from .const import (
     DEFAULT_ENABLE_NOTIFICATIONS,
     DOMAIN,
     DEFAULT_UPDATE_INTERVAL,
+    IDLE_AFTER_END,
+    IDLE_BREAK,
+    IDLE_CHANGE_INTERVAL,
     IDLE_UPDATE_INTERVAL,
     CHANGE_AFTER_END,
     CHANGE_BEFORE_END,
@@ -67,6 +70,13 @@ def _next_update(seconds_left: Optional[float], interval: float, is_new: bool = 
             interval if is_new else max(PLAYING_UPDATE_INTERVAL, interval),
         ),
     )
+
+
+def _next_idle_update(seconds_left: Optional[float]) -> float:
+    """Return the seconds to wait outside the broadcast: until just after the song."""
+    if seconds_left is None or seconds_left < -IDLE_BREAK:
+        return IDLE_UPDATE_INTERVAL
+    return min(max(seconds_left + IDLE_AFTER_END, IDLE_CHANGE_INTERVAL), IDLE_UPDATE_INTERVAL)
 
 
 class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
@@ -140,6 +150,8 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                         is_new=(artist, title) != self._last_track,
                     )
                 )
+            else:
+                self.update_interval = timedelta(seconds=_next_idle_update(seconds_left))
 
             # Step 2: Match against Top 2000 database (only when the track changes)
             if (artist, title) != self._last_track:
@@ -189,7 +201,7 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                 )
 
                 # Step 5: Check notification rules and send notifications
-                if self._notifications_enabled:
+                if self._notifications_enabled and is_broadcast_period():
                     await self._check_and_send_notifications(song_match, is_current=True)
 
                     # Step 6: Check upcoming songs for notifications (only when song changes)

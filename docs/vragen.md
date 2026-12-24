@@ -4,7 +4,7 @@
 
 ## Waarom zie ik geen nummer?
 
-De integratie is gemaakt voor de uitzending van 25 tot en met 31 december. Daarbuiten kijkt hij elke 5 minuten en zie je alleen iets als er toevallig een nummer uit de lijst draait. Ook als er muziek van buiten de lijst draait, zie je geen nummer.
+De integratie is gemaakt voor de uitzending van 25 tot en met 31 december. Daarbuiten kijkt hij minder vaak en zie je alleen iets als er toevallig een nummer uit de lijst draait. Ook als er muziek van buiten de lijst draait, zie je geen nummer.
 
 ## Ik kan de kaart niet vinden
 
@@ -23,7 +23,7 @@ Gemiddeld binnen zo'n 10 seconden nadat NPO het doorgeeft. NPO stuurt mee wannee
 - Rond het einde van een nummer: elke 10 seconden
 - Tijdens een nummer: hooguit elke 90 seconden
 - Tijdens nieuws en reclame: jouw ingestelde interval, standaard 30 seconden
-- Buiten de uitzending: elke 5 minuten
+- Buiten de uitzending: vlak na het einde van een nummer, en anders elke 1 tot 5 minuten
 
 ## Waarom hebben sommige nummers minder historie?
 
