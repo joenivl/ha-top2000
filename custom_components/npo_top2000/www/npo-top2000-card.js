@@ -478,7 +478,10 @@ class NpoTop2000Card extends HTMLElement {
     const { start, onAir } = broadcast(Date.now());
     const missing = !this._hass.states[this._ids.current];
     title.textContent = missing ? text.missingTitle : onAir ? text.pauseTitle : text.offTitle;
-    details.textContent = missing || onAir ? "NPO Radio 2" : text.startsIn(this._timeLeft(start));
+    const next = this._hass.states[this._ids.upcoming]?.attributes.songs?.[0];
+    if (!missing && !onAir) details.textContent = text.startsIn(this._timeLeft(start));
+    else if (!missing && next) details.textContent = `${text.next}: #${next.position} ${next.title}`;
+    else details.textContent = "NPO Radio 2";
   }
 
   /** The two largest parts of the time until the start, like "13 uur 5 min". */
