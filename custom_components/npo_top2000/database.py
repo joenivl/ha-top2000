@@ -2,19 +2,23 @@
 import aiosqlite
 import logging
 import os
+import re
 import shutil
 import sqlite3
+import unicodedata
 from contextlib import closing
+from functools import lru_cache
 from pathlib import Path
 from datetime import datetime
 from typing import Optional
 from rapidfuzz import fuzz
 
 from .const import (
+    ARTIST_MATCH_THRESHOLD,
     CURRENT_EDITION,
     DATABASE_VERSION,
     EDITION_SIZE,
-    FUZZY_MATCH_THRESHOLD,
+    TITLE_MATCH_THRESHOLD,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -95,6 +99,43 @@ CREATE TABLE IF NOT EXISTS notification_settings (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 """
+
+
+@lru_cache(maxsize=8192)
+def _simplify(text: str) -> str:
+    """Return text without accents, punctuation, capitals and small words."""
+    text = unicodedata.normalize("NFKD", text.lower().replace("ø", "o"))
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    words = re.sub(r"[^\w\s]", " ", re.sub(r"['’`.]", "", text)).split()
+    return " ".join(word for word in words if word not in ("the", "and", "en", "ft", "feat")) or text
+
+
+@lru_cache(maxsize=8192)
+def _main_title(title: str) -> str:
+    """Return the simplified title without additions such as "(Live)"."""
+    return _simplify(re.sub(r"\s*[(\[].*?[)\]]", "", title).strip() or title)
+
+
+def match_score(artist: str, title: str, song_artist: str, song_title: str) -> float:
+    """
+    Compare a track with a song. Returns 0 if it is a different song.
+
+    Both the artist and the title must match, so another song by the same
+    artist is not enough. Higher scores are closer to the exact spelling.
+    """
+    full_title = fuzz.ratio(_simplify(title), _simplify(song_title))
+    title_score = max(full_title, fuzz.ratio(_main_title(title), _main_title(song_title)))
+    if title_score < TITLE_MATCH_THRESHOLD:
+        return 0
+
+    full_artist = fuzz.ratio(_simplify(artist), _simplify(song_artist))
+    artist_score = max(
+        full_artist, fuzz.token_set_ratio(_simplify(artist), _simplify(song_artist))
+    )
+    if artist_score < ARTIST_MATCH_THRESHOLD:
+        return 0
+
+    return title_score + artist_score + full_title + full_artist
 
 
 def install_bundled_database(source_db: Path, db_path: Path) -> bool:
@@ -225,29 +266,11 @@ class DatabaseManager:
 
             best_match = None
             best_score = 0
-            best_exact_score = 0
 
             for song in songs:
-                # Fuzzy match on both artist and title
-                # Use partial_ratio for better substring matching (handles extras like "(Live)", "(Remastered)", etc.)
-                artist_score = fuzz.partial_ratio(artist.lower(), song[2].lower())
-                title_score = fuzz.partial_ratio(title.lower(), song[3].lower())
-
-                # Combined score (weighted average)
-                combined_score = (artist_score + title_score) / 2
-
-                if combined_score < FUZZY_MATCH_THRESHOLD or combined_score < best_score:
-                    continue
-
-                # Partial matches often tie (e.g. "One" and "One Love"), so
-                # prefer the song whose full artist and title are closest
-                exact_score = fuzz.ratio(artist.lower(), song[2].lower()) + fuzz.ratio(
-                    title.lower(), song[3].lower()
-                )
-
-                if combined_score > best_score or exact_score > best_exact_score:
-                    best_score = combined_score
-                    best_exact_score = exact_score
+                score = match_score(artist, title, song[2], song[3])
+                if score > best_score:
+                    best_score = score
                     best_match = {
                         "id": song[0],
                         "position": song[1],

@@ -70,14 +70,19 @@ Deze drie kies je bij het toevoegen. Wil je ze later wijzigen, verwijder de inte
   <img src="https://raw.githubusercontent.com/joenivl/ha-top2000/main/assets/card.png" alt="De kaart in een licht thema, een donker thema en met de Top 2000-kleuren" width="800">
 </p>
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/joenivl/ha-top2000/main/assets/card-compact.png" alt="De kleine kaart op een dashboard en de pop-up die opent als je erop tikt" width="800">
+</p>
+
 De kaart zit in de integratie; je hoeft niets extra's te installeren. Open je dashboard, kies **Kaart toevoegen** en zoek "NPO Radio 2 Top 2000". Zie je hem niet, ververs dan de pagina of herstart de app.
 
-De kaart gebruikt de kleuren en het lettertype van je eigen thema. Draait er geen nummer, dan telt hij af naar de volgende Top 2000.
+De kaart gebruikt de kleuren en het lettertype van je eigen thema. Kies bij **Weergave** voor "Klein, met pop-up" als je weinig ruimte hebt: je ziet dan één regel en met een tik opent de hele kaart. Draait er geen nummer, dan telt hij af naar de volgende Top 2000.
 
 Alles is in te stellen op het scherm van de kaart, of in YAML:
 
 ```yaml
 type: custom:npo-top2000-card
+layout: full           # of compact: klein, met een pop-up
 upcoming_count: 3      # aantal komende nummers, 0 tot en met 20
 show_history: true     # posities per jaar
 show_facts: true       # fun facts, wisselen om de 12 seconden
@@ -198,7 +203,10 @@ actions:
 ## Veelgestelde vragen
 
 **Waarom zie ik geen nummer?**
-De integratie is gemaakt voor de uitzending van 25 tot en met 31 december. Daarbuiten kijkt hij elke 5 minuten en zie je alleen iets als er toevallig een nummer uit de lijst draait. Ook tijdens nieuws of andere muziek kan de sensor leeg zijn.
+De integratie is gemaakt voor de uitzending van 25 tot en met 31 december. Daarbuiten kijkt hij elke 5 minuten en zie je alleen iets als er toevallig een nummer uit de lijst draait. Ook als er muziek van buiten de lijst draait, is de sensor leeg.
+
+**Wat zie ik tijdens reclame of nieuws?**
+Het laatste nummer blijft staan tot het volgende begint. NPO geeft alleen nummers door, geen reclame of nieuws.
 
 **Hoe snel verschijnt een nieuw nummer?**
 Tijdens de uitzending meestal binnen het ingestelde interval, zodra NPO het nummer doorgeeft.
