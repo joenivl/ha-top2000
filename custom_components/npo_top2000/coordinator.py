@@ -36,8 +36,15 @@ BROADCAST_TIMEZONE = ZoneInfo("Europe/Amsterdam")
 def is_broadcast_period() -> bool:
     """Return if the Top 2000 is on air (25-31 December, Dutch time)."""
     now = dt_util.now(BROADCAST_TIMEZONE)
-    # Include the evening before, so the switch happens before the first song
-    return now.month == 12 and (now.day >= 25 or (now.day == 24 and now.hour >= 23))
+    return now.month == 12 and now.day >= 25
+
+
+def _idle_update() -> timedelta:
+    """Return the wait outside the broadcast, which ends exactly at midnight."""
+    now = dt_util.now(BROADCAST_TIMEZONE)
+    midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    seconds = (midnight - now).total_seconds()
+    return timedelta(seconds=min(max(seconds, 1), IDLE_UPDATE_INTERVAL))
 
 
 def _seconds_left(ends_at: Optional[str]) -> Optional[float]:
@@ -114,11 +121,11 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
         - current_song: Song data dict or None
         - song_changed: Boolean indicating if song changed since last update
         """
-        self.update_interval = (
-            self._broadcast_interval
-            if is_broadcast_period()
-            else max(self._broadcast_interval, timedelta(seconds=IDLE_UPDATE_INTERVAL))
-        )
+        if not is_broadcast_period():
+            self.update_interval = _idle_update()
+            return {"current_song": None, "song_changed": False}
+
+        self.update_interval = self._broadcast_interval
 
         try:
             # Step 1: Fetch current NPO metadata
@@ -132,14 +139,13 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
             artist = npo_metadata.get("artist")
             title = npo_metadata.get("title")
 
-            if is_broadcast_period():
-                self.update_interval = timedelta(
-                    seconds=_next_update(
-                        seconds_left,
-                        self._broadcast_interval.total_seconds(),
-                        is_new=(artist, title) != self._last_track,
-                    )
+            self.update_interval = timedelta(
+                seconds=_next_update(
+                    seconds_left,
+                    self._broadcast_interval.total_seconds(),
+                    is_new=(artist, title) != self._last_track,
                 )
+            )
 
             # Step 2: Match against Top 2000 database (only when the track changes)
             if (artist, title) != self._last_track:

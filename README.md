@@ -54,7 +54,7 @@ Bij het toevoegen kies je het aantal komende nummers (10 of 20), hoe vaak hij ve
   <img src="https://raw.githubusercontent.com/joenivl/ha-top2000/main/assets/card-compact.png" alt="Links de kleine kaart en het aftellen, rechts de pop-up die opent als je op de kleine kaart tikt" width="800">
 </p>
 
-Kies op je dashboard **Kaart toevoegen**, open het tabblad **Per kaart** en zoek "NPO Radio 2 Top 2000". Weinig ruimte? Kies dan bij **Weergave** voor "Klein, met pop-up". Tot de uitzending begint telt de kaart af.
+Kies op je dashboard **Kaart toevoegen**, open het tabblad **Per kaart** en zoek "NPO Radio 2 Top 2000". Weinig ruimte? Kies dan bij **Weergave** voor "Klein, met pop-up". Buiten de uitzending telt de kaart af naar de volgende Top 2000.
 
 ## Meer uitleg
 
