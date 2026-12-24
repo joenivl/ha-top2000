@@ -11,8 +11,8 @@
 <p align="center">
   <a href="https://github.com/joenivl/ha-top2000/releases"><img src="https://img.shields.io/github/v/release/joenivl/ha-top2000?label=release&color=ff2d78" alt="Nieuwste release"></a>
   <img src="https://img.shields.io/badge/editie-2026-ff4b2b" alt="Editie 2026">
-  <img src="https://img.shields.io/badge/Home%20Assistant-2024.12%2B-ffb300" alt="Home Assistant 2024.12 of nieuwer">
-  <img src="https://img.shields.io/badge/HACS-custom-160a2b" alt="HACS custom repository">
+  <img src="https://img.shields.io/badge/Home%20Assistant-2026.11%2B-ffb300" alt="Home Assistant 2026.11 of nieuwer">
+  <img src="https://img.shields.io/badge/Marketplace-custom-160a2b" alt="Toe te voegen aan de Marketplace">
 </p>
 
 ## Wat kan het?
@@ -27,20 +27,24 @@ De volledige lijst van 2026 zit in de integratie. Een nieuwe editie komt mee met
 
 ## Installatie
 
-Vereist Home Assistant 2024.12 of nieuwer. Het icoon is zichtbaar vanaf Home Assistant 2026.3.
+Vereist Home Assistant 2026.11 of nieuwer.
 
-### Via HACS (aanbevolen)
+### Via de Marketplace (aanbevolen)
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=joenivl&repository=ha-top2000&category=integration)
+De Marketplace is de opvolger van HACS en zit ingebouwd in Home Assistant.
+
+[![Open in de Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=joenivl&repository=ha-top2000&category=integration)
 
 Of handmatig toevoegen:
 
-1. Open HACS en klik rechtsboven op de drie puntjes → **Custom repositories**
-2. Voeg `https://github.com/joenivl/ha-top2000` toe met type **Integration**
-3. Zoek "NPO Radio 2 Top 2000" en klik op **Download**
+1. Ga naar **Settings → Marketplace** en kies rechtsboven **Add from link**
+2. Vul bij **GitHub link** `joenivl/ha-top2000` in en kies **Add**
+3. Open "NPO Radio 2 Top 2000" en installeer de integratie
 4. Herstart Home Assistant
 
-### Zonder HACS
+Home Assistant vraagt je om een koppeling met GitHub als je die nog niet hebt. Had je deze integratie al via HACS? Dan staat hij na de overstap naar 2026.11 vanzelf in de Marketplace.
+
+### Handmatig
 
 1. Kopieer de map `custom_components/npo_top2000` naar `<config>/custom_components/`
 2. Herstart Home Assistant
