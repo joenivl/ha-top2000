@@ -15,5 +15,5 @@
     "musicbrainzngs>=0.7.1",
     "rapidfuzz>=3.0.0"
   ],
-  "version": "0.3.3"
+  "version": "0.3.4"
 }

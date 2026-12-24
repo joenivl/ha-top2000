@@ -17,6 +17,10 @@ from .const import (
     DOMAIN,
     DEFAULT_UPDATE_INTERVAL,
     IDLE_UPDATE_INTERVAL,
+    CHANGE_AFTER_END,
+    CHANGE_BEFORE_END,
+    CHANGE_UPDATE_INTERVAL,
+    PLAYING_UPDATE_INTERVAL,
     SONG_END_MARGIN,
 )
 from .database import DatabaseManager
@@ -36,14 +40,33 @@ def is_broadcast_period() -> bool:
     return now.month == 12 and (now.day >= 25 or (now.day == 24 and now.hour >= 23))
 
 
-def _has_ended(ends_at: Optional[str]) -> bool:
-    """Return if a song is over. NPO keeps listing the last song during news and ads."""
+def _seconds_left(ends_at: Optional[str]) -> Optional[float]:
+    """Return the seconds until the end of a song, negative when it is over."""
     end = dt_util.parse_datetime(ends_at) if isinstance(ends_at, str) else None
     if end is None:
-        return False
+        return None
     if end.tzinfo is None:
         end = end.replace(tzinfo=BROADCAST_TIMEZONE)
-    return dt_util.utcnow() > end + timedelta(seconds=SONG_END_MARGIN)
+    return (end - dt_util.utcnow()).total_seconds()
+
+
+def _next_update(seconds_left: Optional[float], interval: float, is_new: bool = False) -> float:
+    """
+    Return the seconds to wait: long during a song, short around its end.
+
+    Falls back to the interval of the user during breaks, or when NPO does not
+    say when the song ends. NPO sometimes corrects a new song within a minute, so
+    the first wait is never longer than that interval.
+    """
+    if seconds_left is None or seconds_left < -CHANGE_AFTER_END:
+        return interval
+    return max(
+        CHANGE_UPDATE_INTERVAL,
+        min(
+            seconds_left - CHANGE_BEFORE_END,
+            interval if is_new else max(PLAYING_UPDATE_INTERVAL, interval),
+        ),
+    )
 
 
 class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
@@ -105,8 +128,18 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
             if not npo_metadata:
                 raise UpdateFailed("No metadata available from NPO Radio 2")
 
+            seconds_left = _seconds_left(npo_metadata.get("ends_at"))
             artist = npo_metadata.get("artist")
             title = npo_metadata.get("title")
+
+            if is_broadcast_period():
+                self.update_interval = timedelta(
+                    seconds=_next_update(
+                        seconds_left,
+                        self._broadcast_interval.total_seconds(),
+                        is_new=(artist, title) != self._last_track,
+                    )
+                )
 
             # Step 2: Match against Top 2000 database (only when the track changes)
             if (artist, title) != self._last_track:
@@ -123,7 +156,8 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                     "raw_metadata": npo_metadata,
                 }
 
-            if _has_ended(npo_metadata.get("ends_at")):
+            # NPO keeps listing the last song during news and ads
+            if seconds_left is not None and seconds_left < -SONG_END_MARGIN:
                 return {
                     "current_song": None,
                     "song_changed": False,

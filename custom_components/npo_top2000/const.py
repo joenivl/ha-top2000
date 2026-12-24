@@ -26,6 +26,10 @@ MIN_UPDATE_INTERVAL = 15  # seconds
 MAX_UPDATE_INTERVAL = 120  # seconds
 SCAN_INTERVAL = timedelta(seconds=DEFAULT_UPDATE_INTERVAL)
 SONG_END_MARGIN = 120  # seconds a song stays visible after its end
+CHANGE_UPDATE_INTERVAL = 10  # seconds, used around the end of a song
+CHANGE_BEFORE_END = 25  # seconds before the end of a song the next one can start
+CHANGE_AFTER_END = 60  # seconds after the end of a song to keep checking often
+PLAYING_UPDATE_INTERVAL = 90  # seconds, longest wait while a song is playing
 IDLE_UPDATE_INTERVAL = 300  # seconds, used outside the Top 2000 broadcast
 
 # Database
