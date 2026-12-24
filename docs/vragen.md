@@ -18,7 +18,7 @@ Het laatste nummer blijft nog 2 minuten staan nadat het is afgelopen. Daarna zie
 
 ## Hoe snel verschijnt een nieuw nummer?
 
-Meestal binnen 10 seconden nadat NPO het doorgeeft. NPO stuurt mee wanneer een nummer afloopt, dus de integratie kijkt rond het einde vaker en midden in een nummer minder vaak:
+Gemiddeld binnen zo'n 10 seconden nadat NPO het doorgeeft. NPO stuurt mee wanneer een nummer afloopt, dus de integratie kijkt rond het einde vaker en midden in een nummer minder vaak:
 
 - Rond het einde van een nummer: elke 10 seconden
 - Tijdens een nummer: hooguit elke 90 seconden
