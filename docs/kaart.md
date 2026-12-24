@@ -8,7 +8,7 @@
 
 ## Toevoegen
 
-De kaart zit in de integratie. Open je dashboard, kies **Kaart toevoegen** en zoek "NPO Radio 2 Top 2000". Zie je hem niet, ververs dan de pagina of herstart de app.
+De kaart zit in de integratie. Open je dashboard, kies **Kaart toevoegen**, open het tabblad **Per kaart** en zoek "NPO Radio 2 Top 2000". Zie je hem niet, ververs dan de pagina of herstart de app.
 
 ## Weergaves
 
