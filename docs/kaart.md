@@ -19,7 +19,7 @@ De kaart zit in de integratie. Open je dashboard, kies **Kaart toevoegen**, open
 - **Normaal**: het huidige nummer met hoes, posities per jaar, fun facts en de komende nummers.
 - **Klein, met pop-up**: één regel op je dashboard. Een tik opent de hele kaart.
 
-Tot de uitzending begint telt de kaart af. Draait er tijdens de uitzending muziek van buiten de lijst, dan zie je "Even geen Top 2000-nummer".
+Tot de uitzending begint telt de kaart af. Draait er tijdens de uitzending muziek van buiten de lijst, dan zie je "Even geen Top 2000-nummer". Heeft een nummer geen hoes, dan toont de kaart het logo.
 
 ## Kleuren
 
