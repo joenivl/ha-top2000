@@ -4,10 +4,15 @@ import logging
 import sqlite3
 from pathlib import Path
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
+from homeassistant.components.http import StaticPathConfig
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 
 from .const import (
     DOMAIN,
@@ -22,6 +27,25 @@ from .database import DatabaseManager, install_bundled_database
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS: list[Platform] = [Platform.SENSOR]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+STATIC_URL = f"/{DOMAIN}"
+STATIC_DIR = Path(__file__).parent / "www"
+
+
+async def _card_url(hass: HomeAssistant) -> str:
+    """Return the URL of the dashboard card, which changes with every version."""
+    integration = await async_get_integration(hass, DOMAIN)
+    return f"{STATIC_URL}/npo-top2000-card.js?v={integration.version}"
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Serve the files of the dashboard card."""
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(STATIC_URL, str(STATIC_DIR), False)]
+    )
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -83,6 +107,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Forward setup to platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
+    # Load the dashboard card in the frontend
+    add_extra_js_url(hass, await _card_url(hass))
+
     _LOGGER.info("NPO Top 2000 integration setup complete")
     return True
 
@@ -99,6 +126,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         data = hass.data[DOMAIN].pop(entry.entry_id)
         db_manager: DatabaseManager = data["db_manager"]
         await db_manager.close()
+
+        if not any(
+            other.entry_id != entry.entry_id and other.state is ConfigEntryState.LOADED
+            for other in hass.config_entries.async_entries(DOMAIN)
+        ):
+            remove_extra_js_url(hass, await _card_url(hass))
 
     return unload_ok
 
