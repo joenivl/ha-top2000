@@ -1,6 +1,7 @@
 {
   "domain": "npo_top2000",
   "name": "NPO Radio 2 Top 2000",
+  "categories": ["media_entertainment.music_radio_services"],
   "codeowners": ["@joenivl"],
   "config_flow": true,
   "dependencies": [],
