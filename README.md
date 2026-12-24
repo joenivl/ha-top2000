@@ -1,286 +1,242 @@
-# NPO Radio 2 Top 2000 - Home Assistant Integration
+<p align="center">
+  <img src="https://raw.githubusercontent.com/joenivl/ha-top2000/main/custom_components/npo_top2000/brand/logo%402x.png" alt="Top 2000 voor Home Assistant" width="480">
+</p>
 
-Een Home Assistant HACS custom integration voor de NPO Radio 2 Top 2000, met real-time tracking van het huidige nummer, voorspellingen van komende nummers, en position history over de jaren heen.
+<h1 align="center">NPO Radio 2 Top 2000 voor Home Assistant</h1>
 
-## Features
+<p align="center">
+  Zie welk Top 2000-nummer nu draait, wat er hierna komt, en krijg een seintje als jouw favoriet eraan komt. 🎶
+</p>
 
-- **Current Song Sensor**: Toont het huidige Top 2000 nummer dat op NPO Radio 2 wordt afgespeeld
-  - Positie in de lijst
-  - Artiest en titel
-  - Release jaar
-  - Cover art (via NPO, met MusicBrainz als fallback)
-  - Position history (posities uit vorige jaren)
-  - Position trend (gestegen/gedaald t.o.v. vorig jaar)
-  - Fun facts (optioneel)
+<p align="center">
+  <a href="https://github.com/joenivl/ha-top2000/releases"><img src="https://img.shields.io/github/v/release/joenivl/ha-top2000?label=release&color=ff2d78" alt="Nieuwste release"></a>
+  <img src="https://img.shields.io/badge/editie-2026-ff4b2b" alt="Editie 2026">
+  <img src="https://img.shields.io/badge/Home%20Assistant-2024.12%2B-ffb300" alt="Home Assistant 2024.12 of nieuwer">
+  <img src="https://img.shields.io/badge/HACS-custom-160a2b" alt="HACS custom repository">
+</p>
 
-- **Upcoming Songs Sensor**: Toont de komende 10 of 20 nummers
-  - Configureerbaar aantal (10 of 20)
-  - Inclusief cover art en position history per nummer
-  - Updates alleen wanneer het huidige nummer verandert
+## Wat kan het?
 
-- **Automatische Data Import**: Bevat alle 2000 nummers van de Top 2000 2026
-  - Inclusief position history van 2018 t/m 2025
-  - Bij een update van de integratie wordt de nieuwe lijst automatisch geïnstalleerd; je notificatie-instellingen blijven behouden
-  - Trend berekening: zie hoe nummers stijgen (↑), dalen (↓) of gelijk blijven (→) t.o.v. vorig jaar
+- **Nu op de radio**: positie, artiest, titel, jaartal, hoes en maximaal drie fun facts
+- **Hierna**: de komende 10 of 20 nummers
+- **Historie en trend**: de posities uit eerdere edities, en of een nummer stijgt (↑), daalt (↓) of gelijk blijft (→)
+- **Meldingen**: op artiest of titel, voor het huidige nummer en voor nummers die bijna komen, naar één of meer apparaten
+- **Fun facts**: gebaseerd op de officiële Top 2000-statistieken, plus 175 handgeschreven weetjes
 
-- **Notificaties**: Ontvang notificaties wanneer je favoriete artiest of nummer wordt afgespeeld
-  - Configureerbaar via UI (Settings → Configure)
-  - Artist-based rules (bijv. "Queen")
-  - Title-based rules (bijv. "Bohemian Rhapsody")
-  - **Notificeer voor huidige of komende nummers**: Kies of je notificaties wilt voor het nummer dat NU speelt, of voor nummers die BINNENKORT komen
-  - **Multiple notification targets**: Stuur notificaties naar meerdere devices (mobile app, persistent notification, etc.)
-  - Cover art in notificaties (bij mobile apps)
+De volledige lijst van 2026 zit in de integratie. Een nieuwe editie komt mee met een update; je meldingsregels en -instellingen blijven dan behouden.
 
 ## Installatie
 
+Vereist Home Assistant 2024.12 of nieuwer. Het icoon is zichtbaar vanaf Home Assistant 2026.3.
+
 ### Via HACS (aanbevolen)
 
-1. Open HACS in Home Assistant
-2. Ga naar "Integrations"
-3. Klik op de 3 stipjes rechtsboven → "Custom repositories"
-4. Voeg toe:
-   - Repository: `https://github.com/joenivl/ha-top2000`
-   - Category: `Integration`
-5. Klik op "NPO Radio 2 Top 2000" in de lijst
-6. Klik op "Download"
-7. Herstart Home Assistant
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=joenivl&repository=ha-top2000&category=integration)
 
-### Handmatig
+Of handmatig toevoegen:
 
-1. Kopieer de `custom_components/npo_top2000` folder naar je `<config>/custom_components/` directory
+1. Open HACS en klik rechtsboven op de drie puntjes → **Custom repositories**
+2. Voeg `https://github.com/joenivl/ha-top2000` toe met type **Integration**
+3. Zoek "NPO Radio 2 Top 2000" en klik op **Download**
+4. Herstart Home Assistant
+
+### Zonder HACS
+
+1. Kopieer de map `custom_components/npo_top2000` naar `<config>/custom_components/`
 2. Herstart Home Assistant
 
-## Configuratie
+## Instellen
 
-### Initiële Setup
+1. Ga naar **Instellingen → Apparaten & diensten** en klik op **Integratie toevoegen**
+2. Zoek "NPO Radio 2 Top 2000"
+3. Kies je instellingen:
 
-1. Ga naar **Settings** → **Devices & Services**
-2. Klik op **+ Add Integration**
-3. Zoek naar "NPO Radio 2 Top 2000"
-4. Configureer:
-   - **Aantal komende nummers**: 10 of 20
-   - **Update interval**: 15-120 seconden (default: 30)
-   - **Notificaties inschakelen**: Aan/uit
+| Instelling | Keuze | Standaard |
+|---|---|---|
+| Aantal komende nummers om te tonen | 10 of 20 | 10 |
+| Update interval | 15 tot 120 seconden | 30 |
+| Notificaties inschakelen | aan of uit | aan |
 
-### Notificatie Instellingen Configureren
+Deze drie kies je bij het toevoegen. Wil je ze later wijzigen, verwijder de integratie dan en voeg hem opnieuw toe. Je meldingsregels blijven daarbij bewaard.
 
-1. Ga naar **Settings** → **Devices & Services**
-2. Zoek "NPO Radio 2 Top 2000" en klik op **Configure**
-3. Kies **Notification settings**
-4. Configureer:
-   - **Notification targets**: Voeg je notify services toe (bijv. `notify.mobile_app_iphone,persistent_notification`)
-   - **Notify for current song**: Aan = notificatie wanneer nummer NU speelt
-   - **Notify for upcoming songs**: Aan = notificatie wanneer nummer BINNENKORT komt
-   - **Upcoming positions to check**: Bijv. `1,2,3` = controleer de komende 3 nummers
-5. Klik op **Submit**
+## Meldingen
 
-### Notificatie Regels Toevoegen
+Je krijgt alleen meldingen als **Notificaties inschakelen** aan staat en er minstens één regel is. Klik bij de integratie op **Configureren**:
 
-1. Ga naar **Settings** → **Devices & Services** → **Configure**
-2. Kies **Add notification rule**
-3. Selecteer:
-   - **Type regel**: Artist of Title
-   - **Zoekpatroon**: Bijv. "Queen" of "Bohemian Rhapsody"
-4. Klik op **Submit**
+**Notificatie regel toevoegen**: kies *Artist* of *Title* en vul een zoekwoord in, bijvoorbeeld `Queen` of `Bohemian Rhapsody`. Een deel van de naam is genoeg en hoofdletters maken niet uit.
 
-De notificatie verschijnt automatisch wanneer een matchend nummer wordt afgespeeld!
+**Notificatie instellingen**:
 
-**Voorbeeld scenario:**
-- Regel: Artist = "Queen"
-- Notificatie voor huidige nummer: AAN
-- Notificatie voor komende nummers: AAN, posities 1,2,3
-- Targets: `notify.mobile_app_iphone,persistent_notification`
+| Instelling | Uitleg | Standaard |
+|---|---|---|
+| Notificatie doelen | Eén of meer doelen, gescheiden door komma's | `persistent_notification` |
+| Notificeer voor huidige nummer | Melding zodra het nummer draait | aan |
+| Notificeer voor komende nummers | Melding als het nummer bijna komt | uit |
+| Komende posities om te controleren | `1,2,3` kijkt naar de eerstvolgende drie nummers | `1,2,3` |
 
-**Resultaat:**
-- Als Queen - Bohemian Rhapsody NU speelt → notificatie op beide devices
-- Als Queen - Don't Stop Me Now op positie #347 staat en #346 net is afgelopen → notificatie "Binnenkort op Radio 2"
+**Bestaande regels beheren**: bekijk of verwijder je regels.
 
-## Sensor Attributes
+Een doel is de naam van een notify-actie, zoals `notify.mobile_app_iphone`. Je vindt ze bij de ontwikkelaarstools onder **Acties**; zoek op `notify`. Gebruik `persistent_notification` voor een melding in Home Assistant zelf.
 
-### Current Song Sensor (`sensor.npo_top_2000_current_song`)
+Zo ziet een melding eruit:
 
-**State**: `#1: Queen - Bohemian Rhapsody`
-
-**Attributes**:
-```yaml
-position: 1
-artist: "Queen"
-title: "Bohemian Rhapsody"
-year: 1975
-cover_art_url: "http://coverartarchive.org/release/..."
-detected_at: "2025-12-25T15:30:00"
-position_history:
-  - year: 2024
-    position: 1
-  - year: 2023
-    position: 1
-  - year: 2022
-    position: 2
-position_trend: "↑ 1"
-position_trend_direction: "up"
-fun_fact_1: "Te lang voor de radio, vond men. Tot dj Kenny Everett hem in één weekend veertien keer draaide..."
-fun_fact_2: "Stond al 23 keer op nummer 1..."
-fun_fact_3: "Nog nooit een editie gemist..."
-```
-
-### Upcoming Songs Sensor (`sensor.npo_top_2000_upcoming_songs`)
-
-**State**: `10` (aantal songs)
-
-**Attributes**:
-```yaml
-count: 10
-current_position: 1
-songs:
-  - position: 2
-    artist: "Eagles"
-    title: "Hotel California"
-    year: 1977
-    cover_art_url: "..."
-    position_history:
-      - year: 2024
-        position: 3
-    position_trend: "↑ 1"
-  - position: 3
-    ...
-```
-
-## Notificatie Voorbeelden
-
-### Automatische Notificaties via UI
-
-De makkelijkste manier is via de UI (zie configuratie hierboven). De integratie stuurt automatisch notificaties wanneer een regel matcht.
-
-**Voorbeeld notificatie (huidig nummer):**
-```
-NPO Radio 2 Top 2000
-
-Nu op Radio 2:
-#1: Queen - Bohemian Rhapsody (1975)
-
-💡 Dit nummer werd opgenomen in slechts 3 weken tijd...
-```
-
-**Voorbeeld notificatie (komend nummer):**
 ```
 NPO Radio 2 Top 2000
 
 Binnenkort op Radio 2:
-#347: Queen - Don't Stop Me Now (1979)
+#11: Dire Straits - Brothers In Arms (1985)
 
-💡 Dit nummer werd geschreven door Freddie Mercury...
+💡 Mark Knopfler schreef dit ten tijde van de Falklandoorlog in 1982. Het gelijknamige album werd een van de eerste grote cd-hits.
 ```
 
-### Hoe vind ik mijn notify service naam?
+## Sensoren
 
-Je notify services vind je in Home Assistant via:
-1. **Developer Tools** → **Services**
-2. Zoek naar `notify.` in de lijst
-3. Veelgebruikte namen:
-   - `notify.mobile_app_iphone` (Home Assistant Companion app op iPhone)
-   - `notify.mobile_app_android` (Home Assistant Companion app op Android)
-   - `notify.persistent_notification` (In-app notificaties in Home Assistant)
-   - `notify.telegram` (Telegram bot)
+De namen hieronder gelden voor een nieuwe installatie. Bij een oudere installatie, of als je ze zelf hebt hernoemd, kunnen ze afwijken.
 
-Gebruik de naam ZONDER `notify.` prefix in de configuratie, of met de volledige naam (beide werken):
-- ✅ `mobile_app_iphone` OF `notify.mobile_app_iphone`
+### `sensor.npo_top_2000_current_song`
 
-### Handmatige Automation (voor advanced use cases)
+Status: `#12: Dire Straits - Sultans Of Swing`
 
 ```yaml
-automation:
-  - alias: "Top 2000 - Stuur naar mobile app"
-    trigger:
-      - platform: state
-        entity_id: sensor.npo_top_2000_current_song
-    condition:
-      - condition: template
-        value_template: "{{ 'Queen' in state_attr('sensor.npo_top_2000_current_song', 'artist') }}"
-    action:
-      - service: notify.mobile_app_iphone
-        data:
-          title: "Top 2000"
-          message: >
-            Nu op Radio 2: #{{ state_attr('sensor.npo_top_2000_current_song', 'position') }}
-            {{ state_attr('sensor.npo_top_2000_current_song', 'artist') }} -
-            {{ state_attr('sensor.npo_top_2000_current_song', 'title') }}
-          data:
-            image: "{{ state_attr('sensor.npo_top_2000_current_song', 'cover_art_url') }}"
+position: 12
+artist: Dire Straits
+title: Sultans Of Swing
+year: 1978
+cover_art_url: https://npo-artistdb.b-cdn.net/images/...
+detected_at: "2026-12-31T22:15:30.123456"
+position_history:  # maximaal vijf eerdere noteringen, vanaf 2018
+  - year: 2025
+    position: 13
+  - year: 2024
+    position: 16
+  - year: 2023
+    position: 20
+  - year: 2022
+    position: 20
+  - year: 2021
+    position: 25
+position_trend: ↑ 1  # ten opzichte van de laatste notering
+position_trend_direction: up  # up, down of same
+fun_fact_1: "Knopfler zag in een vrijwel lege pub een matig jazzbandje dat zich trots voorstelde als 'the Sultans of Swing'. De rest is geschiedenis."
+fun_fact_2: "Vaste klant: staat al sinds de allereerste Top 2000 in 1999 elk jaar in de lijst."
+fun_fact_3: "Eén van de 16 nummers van Dire Straits in de lijst van dit jaar."
 ```
 
-## Lovelace Card Voorbeeld
+De sensor is niet beschikbaar als er geen nummer uit de lijst draait.
+
+### `sensor.npo_top_2000_upcoming_songs`
+
+Status: het aantal komende nummers, bijvoorbeeld `10`
 
 ```yaml
-type: entities
-title: NPO Top 2000
-entities:
-  - entity: sensor.npo_top_2000_current_song
-    name: Nu op Radio 2
-    secondary_info: last-updated
-  - type: attribute
-    entity: sensor.npo_top_2000_current_song
-    attribute: position_trend
-    name: Trend t.o.v. vorig jaar
-  - entity: sensor.npo_top_2000_upcoming_songs
-    name: Komende nummers
+count: 10
+current_position: 12
+songs:
+  - position: 11
+    artist: Dire Straits
+    title: Brothers In Arms
+    year: 1985
+    cover_art_url: https://npo-artistdb.b-cdn.net/images/...
+    position_history:
+      - year: 2025
+        position: 12
+      # ...
+    position_trend: ↑ 1
+  - position: 10
+    artist: Dolly Parton
+    title: Jolene
+    # ...
 ```
 
-## Technische Details
+## Voorbeelden
 
-### Data Bronnen
+### Kaart met hoes en fun fact
 
-- **Top 2000 Data**: officiële lijst en statistieken van [NPO Radio 2](https://www.nporadio2.nl/top2000); oudere historie via [Top2000app/data](https://github.com/Top2000app/data)
-- **NPO Metadata**: NPO Radio 2 API, met de website en onlineradiobox als fallback
-- **Cover Art**: MusicBrainz Cover Art Archive API (gratis, geen API key vereist)
+```yaml
+type: markdown
+content: |
+  {% set s = 'sensor.npo_top_2000_current_song' %}
+  {% if has_value(s) %}
+  ## #{{ state_attr(s, 'position') }} {{ state_attr(s, 'title') }}
 
-### Architectuur
+  **{{ state_attr(s, 'artist') }}** ({{ state_attr(s, 'year') }}) {{ state_attr(s, 'position_trend') or '' }}
 
-- **Database**: SQLite embedded database met 2000 nummers
-- **Update Coordinator**: Tijdens de uitzending elke 30 seconden (instelbaar) NPO metadata ophalen, daarbuiten elke 5 minuten
-- **Fuzzy Matching**: Automatische matching tussen NPO metadata en Top 2000 database
-- **Caching**: Nummers worden alleen opnieuw gematcht als er een ander nummer draait
+  <img src="{{ state_attr(s, 'cover_art_url') }}" width="200">
 
-### Componenten
+  💡 {{ state_attr(s, 'fun_fact_1') }}
+  {% else %}
+  Er draait nu geen nummer uit de Top 2000.
+  {% endif %}
+```
 
-- **Database**: 2000+ nummers met position history, fun facts, en cover art
-- **NPO Client**: 3 bronnen met fallback voor real-time metadata
-- **Fuzzy Matching**: Automatische koppeling NPO metadata ↔ Top 2000 database
-- **Cover Art**: MusicBrainz API + NPO CDN
-- **Notificaties**: Configureerbaar via UI met artist/title regels
+### Kaart met de komende nummers
 
-## FAQ
+```yaml
+type: markdown
+title: Hierna in de Top 2000
+content: |
+  {% for song in state_attr('sensor.npo_top_2000_upcoming_songs', 'songs') or [] %}
+  - **#{{ song.position }}** {{ song.artist }} - {{ song.title }}
+  {% endfor %}
+```
 
-**Q: Waarom zie ik geen data?**
-A: De integratie werkt alleen tijdens de Top 2000 uitzending (25-31 december). Daarbuiten wordt elke 5 minuten gekeken; je ziet dan alleen iets als er toevallig een nummer uit de lijst draait.
+### Eigen automatisering
 
-**Q: Kan ik position history van meerdere jaren zien?**
-A: Ja! De integratie bevat position history van 2018 t/m 2025. De sensor attributes tonen de posities uit vorige jaren en trends (↑/↓/→).
+```yaml
+alias: Top 2000 - Queen op de radio
+triggers:
+  - trigger: state
+    entity_id: sensor.npo_top_2000_current_song
+    to:
+conditions:
+  - condition: template
+    value_template: "{{ 'Queen' in (state_attr('sensor.npo_top_2000_current_song', 'artist') or '') }}"
+actions:
+  - action: notify.mobile_app_iphone
+    data:
+      title: Top 2000
+      message: "Nu op Radio 2: {{ states('sensor.npo_top_2000_current_song') }}"
+      data:
+        image: "{{ state_attr('sensor.npo_top_2000_current_song', 'cover_art_url') }}"
+```
 
-**Q: Kan ik meer jaren importeren?**
-A: Ja, de database ondersteunt position history van meerdere jaren (2018-2026). Een nieuwe editie komt mee met een update van de integratie.
+## Veelgestelde vragen
 
-**Q: Werkt dit ook met andere radio stations?**
-A: Nee, deze integratie is specifiek voor NPO Radio 2 en de Top 2000.
+**Waarom zie ik geen nummer?**
+De integratie is gemaakt voor de uitzending van 25 tot en met 31 december. Daarbuiten kijkt hij elke 5 minuten en zie je alleen iets als er toevallig een nummer uit de lijst draait. Ook tijdens nieuws of andere muziek kan de sensor leeg zijn.
 
-## Roadmap
+**Hoe snel verschijnt een nieuw nummer?**
+Tijdens de uitzending meestal binnen het ingestelde interval, zodra NPO het nummer doorgeeft.
 
-- [x] Notification platform met UI voor regels ✅
-- [x] Position history tracking (meerdere jaren) ✅
-- [x] Cover art via MusicBrainz ✅
-- [x] Fun facts op basis van de officiële Top 2000-statistieken, plus handgeschreven weetjes ✅
-- [x] Multiple notification targets (mobile, persistent, etc.) ✅
-- [x] Upcoming song notifications ✅
-- [ ] Custom Lovelace card
-- [ ] Service calls voor handmatige refresh
-- [ ] Statistics & history tracking
-- [ ] Voice announcements via TTS
+**Waarom hebben sommige nummers minder historie?**
+De integratie bevat de posities vanaf 2018. Nummers die een jaar niet in de lijst stonden, hebben voor dat jaar geen positie.
 
-## Credits
+**Werkt dit ook met andere zenders?**
+Nee, alleen met NPO Radio 2 en de Top 2000.
 
-- Data: [Top2000app](https://github.com/Top2000app)
-- Cover Art: [MusicBrainz Cover Art Archive](https://musicbrainz.org/doc/Cover_Art_Archive)
-- NPO Radio 2: [NPO](https://www.nporadio2.nl)
+## Hoe werkt het?
 
-## License
+- De lijst, historie en fun facts staan in een lokale SQLite-database.
+- Het huidige nummer komt van NPO Radio 2. Lukt dat niet, dan is [onlineradiobox](https://onlineradiobox.com/nl/radio2/) de reserve.
+- Schrijfwijzen kunnen verschillen, dus artiest en titel worden slim vergeleken met de lijst. Dat gebeurt alleen als er een ander nummer draait.
+- De komende nummers volgen uit de positie in de lijst, want de Top 2000 telt af van 2000 naar 1.
+- Hoezen komen van NPO, met MusicBrainz als reserve.
 
-MIT License
+## Ideeën voor later
+
+- Eigen dashboardkaart
+- Actie om handmatig te verversen
+- Aankondigingen via spraak
+
+## Bronnen
+
+- Lijst, statistieken en huidig nummer: [NPO Radio 2](https://www.nporadio2.nl/top2000)
+- Historie: [Top2000app](https://github.com/Top2000app/data)
+- Hoezen: NPO en de [Cover Art Archive](https://musicbrainz.org/doc/Cover_Art_Archive) van MusicBrainz
+- Cijfers in het logo: [Rubik](https://fonts.google.com/specimen/Rubik) (SIL Open Font License)
+
+Dit is een onofficieel project en is niet verbonden aan de NPO of NPO Radio 2.
+
+## Licentie
+
+MIT
