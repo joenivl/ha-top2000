@@ -29,9 +29,11 @@ IDLE_UPDATE_INTERVAL = 300  # seconds, used outside the Top 2000 broadcast
 
 # Database
 DB_NAME = "top2000.db"
-CURRENT_EDITION = 2026  # Must equal PRAGMA user_version of the bundled database
+CURRENT_EDITION = 2026
+# PRAGMA user_version of the bundled database (edition, then revision). Raise both
+# when its contents change, so existing installations get the new data.
+DATABASE_VERSION = 202602
 EDITION_SIZE = 2000  # Songs with a higher position are not in the current edition
-CACHE_DURATION_HOURS = 24  # Cover art cache duration
 
 # NPO Radio 2 URLs
 NPO_TRACKS_URL = "https://www.nporadio2.nl/api/tracks"

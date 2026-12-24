@@ -6,13 +6,13 @@ import shutil
 import sqlite3
 from contextlib import closing
 from pathlib import Path
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Optional
 from rapidfuzz import fuzz
 
 from .const import (
-    CACHE_DURATION_HOURS,
     CURRENT_EDITION,
+    DATABASE_VERSION,
     EDITION_SIZE,
     FUZZY_MATCH_THRESHOLD,
 )
@@ -108,7 +108,7 @@ def install_bundled_database(source_db: Path, db_path: Path) -> bool:
 
     if db_path.exists():
         with closing(sqlite3.connect(db_path)) as db:
-            if db.execute("PRAGMA user_version").fetchone()[0] >= CURRENT_EDITION:
+            if db.execute("PRAGMA user_version").fetchone()[0] >= DATABASE_VERSION:
                 return False
 
             tables = {
@@ -406,24 +406,6 @@ class DatabaseManager:
                 (cover_art_url, datetime.now(), musicbrainz_id, song_id),
             )
             await db.commit()
-
-    async def is_cover_art_cached(self, song_id: int) -> bool:
-        """Check if cover art is cached and still valid."""
-        async with aiosqlite.connect(self.db_path) as db:
-            async with db.execute(
-                "SELECT cover_art_url, cover_art_cached_at FROM songs WHERE id = ?",
-                (song_id,),
-            ) as cursor:
-                row = await cursor.fetchone()
-
-                if not row or not row[0] or not row[1]:
-                    return False
-
-                # Check if cache is still valid
-                cached_at = datetime.fromisoformat(row[1])
-                cache_valid = datetime.now() - cached_at < timedelta(hours=CACHE_DURATION_HOURS)
-
-                return cache_valid
 
     async def update_playlist_state(
         self,

@@ -224,7 +224,7 @@ Nee, alleen met NPO Radio 2 en de Top 2000.
 - Het huidige nummer komt van NPO Radio 2. Lukt dat niet, dan is [onlineradiobox](https://onlineradiobox.com/nl/radio2/) de reserve.
 - Schrijfwijzen kunnen verschillen, dus artiest en titel worden slim vergeleken met de lijst. Dat gebeurt alleen als er een ander nummer draait.
 - De komende nummers volgen uit de positie in de lijst, want de Top 2000 telt af van 2000 naar 1.
-- Hoezen komen van NPO, met MusicBrainz als reserve.
+- Hoezen zitten als link in de database. Werkt een link niet meer, dan is de hoes van NPO de reserve en daarna MusicBrainz.
 
 ## Ideeën voor later
 
@@ -236,7 +236,7 @@ Nee, alleen met NPO Radio 2 en de Top 2000.
 
 - Lijst, statistieken en huidig nummer: [NPO Radio 2](https://www.nporadio2.nl/top2000)
 - Historie: [Top2000app](https://github.com/Top2000app/data)
-- Hoezen: NPO en de [Cover Art Archive](https://musicbrainz.org/doc/Cover_Art_Archive) van MusicBrainz
+- Hoezen: NPO, Deezer, Apple Music en de [Cover Art Archive](https://musicbrainz.org/doc/Cover_Art_Archive) van MusicBrainz
 - Cijfers in het logo: [Rubik](https://fonts.google.com/specimen/Rubik) (SIL Open Font License)
 
 Dit is een onofficieel project en is niet verbonden aan de NPO of NPO Radio 2.

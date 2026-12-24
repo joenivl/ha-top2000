@@ -20,7 +20,7 @@ from .const import (
 )
 from .database import DatabaseManager
 from .npo_client import NPOClient
-from .coverart import CoverArtClient
+from .coverart import CoverArtClient, secure_url
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,7 +49,7 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
         """Initialize coordinator."""
         self.db_manager = db_manager
         self.npo_client = NPOClient(session)
-        self.coverart_client = CoverArtClient()
+        self.coverart_client = CoverArtClient(session)
 
         # Track last known song to detect changes
         self._last_song_id: Optional[int] = None
@@ -125,10 +125,9 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                 self._last_song_id = song_id
                 self._detected_at = datetime.now().isoformat()
 
-                # Step 3: Fetch cover art (only when song changes)
-                # Pass NPO's cover art URL if available
+                # Step 3: Check the cover art (only when song changes)
                 npo_cover_url = npo_metadata.get("cover_art_url")
-                await self._fetch_and_cache_cover_art(song_match, npo_cover_url)
+                await self._update_cover_art(song_match, npo_cover_url)
 
                 # Step 4: Update playlist state in database
                 await self.db_manager.update_playlist_state(
@@ -157,49 +156,33 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
         except Exception as err:
             raise UpdateFailed(f"Error updating Top 2000 data: {err}") from err
 
-    async def _fetch_and_cache_cover_art(self, song_data: dict, npo_cover_url: Optional[str] = None) -> None:
-        """Fetch and cache cover art for a song."""
-        song_id = song_data["id"]
+    async def _update_cover_art(
+        self, song_data: dict, npo_cover_url: Optional[str] = None
+    ) -> None:
+        """Make sure the song has cover art that works, and remember it."""
+        stored_url = song_data.get("cover_art_url")
+        release_group_id = None
 
-        # If NPO provided a cover art URL, use it directly
-        if npo_cover_url:
-            _LOGGER.debug("Using cover art from NPO for song %d", song_id)
-            await self.db_manager.update_cover_art(
-                song_id=song_id,
-                cover_art_url=npo_cover_url,
-                musicbrainz_id=None,
-            )
-            song_data["cover_art_url"] = npo_cover_url
-            return
-
-        # Use the cover art shipped with the database
-        if song_data.get("cover_art_url"):
-            return
-
-        # Check if already cached from previous run
-        if await self.db_manager.is_cover_art_cached(song_id):
-            _LOGGER.debug("Cover art already cached for song %d", song_id)
-            return
-
-        # Fallback: Fetch cover art from MusicBrainz
-        cover_url, mb_id = await self.coverart_client.get_cover_art(
-            artist=song_data["artist"],
-            title=song_data["title"],
-            cached_url=song_data.get("cover_art_url"),
-            cached_at=song_data.get("cover_art_cached_at"),
-        )
-
-        # Update database
-        if cover_url:
-            await self.db_manager.update_cover_art(
-                song_id=song_id,
-                cover_art_url=cover_url,
-                musicbrainz_id=mb_id,
-            )
-            song_data["cover_art_url"] = cover_url
-            _LOGGER.info("Updated cover art from MusicBrainz for song %d", song_id)
+        # The cover art in the database first, then what NPO shows right now
+        for candidate in (stored_url, npo_cover_url):
+            cover_url = secure_url(candidate)
+            if cover_url and await self.coverart_client.is_available(cover_url):
+                break
         else:
-            _LOGGER.warning("No cover art found for song %d", song_id)
+            cover_url, release_group_id = await self.coverart_client.search(
+                song_data["artist"], song_data["title"]
+            )
+
+        song_data["cover_art_url"] = cover_url
+
+        if not cover_url:
+            _LOGGER.debug("No cover art for %s - %s", song_data["artist"], song_data["title"])
+        elif cover_url != stored_url:
+            await self.db_manager.update_cover_art(
+                song_id=song_data["id"],
+                cover_art_url=cover_url,
+                musicbrainz_id=release_group_id,
+            )
 
     async def async_get_upcoming_songs(self, count: int = 10) -> list[dict]:
         """Get upcoming songs based on current position."""
