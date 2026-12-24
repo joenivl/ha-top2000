@@ -30,10 +30,7 @@ CHANGE_UPDATE_INTERVAL = 10  # seconds, used around the end of a song
 CHANGE_BEFORE_END = 25  # seconds before the end of a song the next one can start
 CHANGE_AFTER_END = 60  # seconds after the end of a song to keep checking often
 PLAYING_UPDATE_INTERVAL = 90  # seconds, longest wait while a song is playing
-IDLE_UPDATE_INTERVAL = 300  # seconds, longest wait outside the Top 2000 broadcast
-IDLE_CHANGE_INTERVAL = 60  # seconds, used outside the broadcast after a song has ended
-IDLE_AFTER_END = 45  # seconds after the end of a song when NPO usually lists the next one
-IDLE_BREAK = 600  # seconds after the end of a song to keep using IDLE_CHANGE_INTERVAL
+IDLE_UPDATE_INTERVAL = 300  # seconds between checks if the Top 2000 has started
 
 # Database
 DB_NAME = "top2000.db"

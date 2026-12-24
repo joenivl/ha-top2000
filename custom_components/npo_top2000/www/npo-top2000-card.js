@@ -498,9 +498,7 @@ class NpoTop2000Card extends HTMLElement {
   _renderSong() {
     const song = this._song;
     const text = textFor(this._hass);
-    this._(".hero").hidden = !song;
-    // Outside the broadcast the radio does not follow the order of the list
-    this._(".progress").hidden = !song || !broadcast(Date.now()).onAir;
+    for (const part of [".hero", ".progress"]) this._(part).hidden = !song;
     this._(".history").hidden = !song || !this._config.show_history || !song.position_history?.length;
     this._(".fact").hidden = !song || !this._config.show_facts || !song.fun_fact_1;
     if (!song) return;
@@ -548,7 +546,6 @@ class NpoTop2000Card extends HTMLElement {
     dot.style.top = `${y(points.at(-1))}%`;
 
     this._(".history b").textContent = text.history;
-    this._(".left").hidden = !broadcast(Date.now()).onAir;
     this._(".left").textContent = text.left(song.position - 1);
     this._(".chart").replaceChildren(svg, dot);
     this._(".years").replaceChildren(
@@ -590,7 +587,7 @@ class NpoTop2000Card extends HTMLElement {
   }
 
   _renderNext(attributes) {
-    const songs = broadcast(Date.now()).onAir ? attributes?.songs ?? [] : [];
+    const songs = this._song || broadcast(Date.now()).onAir ? attributes?.songs ?? [] : [];
     const shown = songs.slice(0, this._config.upcoming_count);
     this._(".next").hidden = !shown.length;
     this._(".next b").textContent = textFor(this._hass).next;

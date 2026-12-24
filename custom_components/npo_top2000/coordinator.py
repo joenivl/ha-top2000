@@ -16,9 +16,6 @@ from .const import (
     DEFAULT_ENABLE_NOTIFICATIONS,
     DOMAIN,
     DEFAULT_UPDATE_INTERVAL,
-    IDLE_AFTER_END,
-    IDLE_BREAK,
-    IDLE_CHANGE_INTERVAL,
     IDLE_UPDATE_INTERVAL,
     CHANGE_AFTER_END,
     CHANGE_BEFORE_END,
@@ -39,8 +36,15 @@ BROADCAST_TIMEZONE = ZoneInfo("Europe/Amsterdam")
 def is_broadcast_period() -> bool:
     """Return if the Top 2000 is on air (25-31 December, Dutch time)."""
     now = dt_util.now(BROADCAST_TIMEZONE)
-    # Include the evening before, so the switch happens before the first song
-    return now.month == 12 and (now.day >= 25 or (now.day == 24 and now.hour >= 23))
+    return now.month == 12 and now.day >= 25
+
+
+def _idle_update() -> timedelta:
+    """Return the wait outside the broadcast, which ends exactly at midnight."""
+    now = dt_util.now(BROADCAST_TIMEZONE)
+    midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    seconds = (midnight - now).total_seconds()
+    return timedelta(seconds=min(max(seconds, 1), IDLE_UPDATE_INTERVAL))
 
 
 def _seconds_left(ends_at: Optional[str]) -> Optional[float]:
@@ -70,13 +74,6 @@ def _next_update(seconds_left: Optional[float], interval: float, is_new: bool = 
             interval if is_new else max(PLAYING_UPDATE_INTERVAL, interval),
         ),
     )
-
-
-def _next_idle_update(seconds_left: Optional[float]) -> float:
-    """Return the seconds to wait outside the broadcast: until just after the song."""
-    if seconds_left is None or seconds_left < -IDLE_BREAK:
-        return IDLE_UPDATE_INTERVAL
-    return min(max(seconds_left + IDLE_AFTER_END, IDLE_CHANGE_INTERVAL), IDLE_UPDATE_INTERVAL)
 
 
 class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
@@ -124,11 +121,11 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
         - current_song: Song data dict or None
         - song_changed: Boolean indicating if song changed since last update
         """
-        self.update_interval = (
-            self._broadcast_interval
-            if is_broadcast_period()
-            else max(self._broadcast_interval, timedelta(seconds=IDLE_UPDATE_INTERVAL))
-        )
+        if not is_broadcast_period():
+            self.update_interval = _idle_update()
+            return {"current_song": None, "song_changed": False}
+
+        self.update_interval = self._broadcast_interval
 
         try:
             # Step 1: Fetch current NPO metadata
@@ -142,16 +139,13 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
             artist = npo_metadata.get("artist")
             title = npo_metadata.get("title")
 
-            if is_broadcast_period():
-                self.update_interval = timedelta(
-                    seconds=_next_update(
-                        seconds_left,
-                        self._broadcast_interval.total_seconds(),
-                        is_new=(artist, title) != self._last_track,
-                    )
+            self.update_interval = timedelta(
+                seconds=_next_update(
+                    seconds_left,
+                    self._broadcast_interval.total_seconds(),
+                    is_new=(artist, title) != self._last_track,
                 )
-            else:
-                self.update_interval = timedelta(seconds=_next_idle_update(seconds_left))
+            )
 
             # Step 2: Match against Top 2000 database (only when the track changes)
             if (artist, title) != self._last_track:
@@ -201,7 +195,7 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                 )
 
                 # Step 5: Check notification rules and send notifications
-                if self._notifications_enabled and is_broadcast_period():
+                if self._notifications_enabled:
                     await self._check_and_send_notifications(song_match, is_current=True)
 
                     # Step 6: Check upcoming songs for notifications (only when song changes)
