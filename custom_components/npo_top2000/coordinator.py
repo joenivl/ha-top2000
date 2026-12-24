@@ -28,7 +28,7 @@ _LOGGER = logging.getLogger(__name__)
 BROADCAST_TIMEZONE = ZoneInfo("Europe/Amsterdam")
 
 
-def _is_broadcast_period() -> bool:
+def is_broadcast_period() -> bool:
     """Return if the Top 2000 is on air (25-31 December, Dutch time)."""
     now = dt_util.now(BROADCAST_TIMEZONE)
     # Include the evening before, so the switch happens before the first song
@@ -82,7 +82,7 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
         """
         self.update_interval = (
             self._broadcast_interval
-            if _is_broadcast_period()
+            if is_broadcast_period()
             else max(self._broadcast_interval, timedelta(seconds=IDLE_UPDATE_INTERVAL))
         )
 

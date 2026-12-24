@@ -52,6 +52,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up NPO Top 2000 from a config entry."""
     _LOGGER.info("Setting up NPO Top 2000 integration")
 
+    # Load the dashboard card in the frontend
+    add_extra_js_url(hass, await _card_url(hass))
+
     # Initialize database in config directory (writable location)
     # Use config/.storage/npo_top2000/ instead of custom_components (read-only)
     db_dir = Path(hass.config.path(".storage", DOMAIN))
@@ -106,9 +109,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # Forward setup to platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-
-    # Load the dashboard card in the frontend
-    add_extra_js_url(hass, await _card_url(hass))
 
     _LOGGER.info("NPO Top 2000 integration setup complete")
     return True

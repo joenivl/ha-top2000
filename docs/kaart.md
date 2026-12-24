@@ -8,7 +8,7 @@
 
 ## Toevoegen
 
-De kaart zit in de integratie. Open je dashboard, kies **Kaart toevoegen** en zoek "NPO Radio 2 Top 2000". Zie je hem niet, ververs dan de pagina of herstart de app.
+De kaart zit in de integratie. Open je dashboard, kies **Kaart toevoegen**, open het tabblad **Per kaart** en zoek "NPO Radio 2 Top 2000". Zie je hem niet, ververs dan de pagina of herstart de app.
 
 ## Weergaves
 
@@ -19,7 +19,7 @@ De kaart zit in de integratie. Open je dashboard, kies **Kaart toevoegen** en zo
 - **Normaal**: het huidige nummer met hoes, posities per jaar, fun facts en de komende nummers.
 - **Klein, met pop-up**: één regel op je dashboard. Een tik opent de hele kaart.
 
-Tot de uitzending begint telt de kaart af. Draait er tijdens de uitzending muziek van buiten de lijst, dan zie je "Even geen Top 2000-nummer".
+Tot de uitzending begint telt de kaart af. Draait er tijdens de uitzending muziek van buiten de lijst, dan zie je "Even geen Top 2000-nummer". Heeft een nummer geen hoes, dan toont de kaart het logo.
 
 ## Kleuren
 

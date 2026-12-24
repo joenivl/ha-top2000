@@ -33,7 +33,12 @@ fun_fact_2: "Vaste klant: staat al sinds de allereerste Top 2000 in 1999 elk jaa
 fun_fact_3: "Eén van de 16 nummers van Dire Straits in de lijst van dit jaar."
 ```
 
-De sensor is niet beschikbaar als er geen nummer uit de lijst draait.
+Draait er geen nummer uit de lijst, dan heeft de sensor geen attributen en is de status:
+
+- `off_air` ("Wacht op de Top 2000"): buiten de uitzending
+- `no_song` ("Geen Top 2000-nummer"): tijdens de uitzending
+
+De sensor is alleen niet beschikbaar als NPO Radio 2 niet te bereiken is.
 
 ## `sensor.npo_top_2000_upcoming_songs`
 
