@@ -25,6 +25,7 @@ DEFAULT_UPCOMING_NOTIFY_POSITIONS = [1, 2, 3]  # Notify for next 3 upcoming song
 MIN_UPDATE_INTERVAL = 15  # seconds
 MAX_UPDATE_INTERVAL = 120  # seconds
 SCAN_INTERVAL = timedelta(seconds=DEFAULT_UPDATE_INTERVAL)
+SONG_END_MARGIN = 120  # seconds a song stays visible after its end
 IDLE_UPDATE_INTERVAL = 300  # seconds, used outside the Top 2000 broadcast
 
 # Database

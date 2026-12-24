@@ -14,7 +14,7 @@ De integratie is gemaakt voor de uitzending van 25 tot en met 31 december. Daarb
 
 ## Wat zie ik tijdens reclame of nieuws?
 
-Het laatste nummer blijft staan tot het volgende begint. NPO geeft alleen nummers door, geen reclame of nieuws.
+Het laatste nummer blijft nog 2 minuten staan nadat het is afgelopen. Daarna zie je "Even geen Top 2000-nummer", met de komende nummers eronder. Zodra het volgende nummer begint, staat dat er weer.
 
 ## Hoe snel verschijnt een nieuw nummer?
 

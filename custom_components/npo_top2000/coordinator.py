@@ -17,6 +17,7 @@ from .const import (
     DOMAIN,
     DEFAULT_UPDATE_INTERVAL,
     IDLE_UPDATE_INTERVAL,
+    SONG_END_MARGIN,
 )
 from .database import DatabaseManager
 from .npo_client import NPOClient
@@ -33,6 +34,16 @@ def is_broadcast_period() -> bool:
     now = dt_util.now(BROADCAST_TIMEZONE)
     # Include the evening before, so the switch happens before the first song
     return now.month == 12 and (now.day >= 25 or (now.day == 24 and now.hour >= 23))
+
+
+def _has_ended(ends_at: Optional[str]) -> bool:
+    """Return if a song is over. NPO keeps listing the last song during news and ads."""
+    end = dt_util.parse_datetime(ends_at) if isinstance(ends_at, str) else None
+    if end is None:
+        return False
+    if end.tzinfo is None:
+        end = end.replace(tzinfo=BROADCAST_TIMEZONE)
+    return dt_util.utcnow() > end + timedelta(seconds=SONG_END_MARGIN)
 
 
 class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
@@ -112,6 +123,13 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                     "raw_metadata": npo_metadata,
                 }
 
+            if _has_ended(npo_metadata.get("ends_at")):
+                return {
+                    "current_song": None,
+                    "song_changed": False,
+                    "last_position": song_match["position"],
+                }
+
             song_id = song_match["id"]
             song_changed = song_id != self._last_song_id
 
@@ -186,10 +204,11 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
 
     async def async_get_upcoming_songs(self, count: int = 10) -> list[dict]:
         """Get upcoming songs based on current position."""
-        if not self.data or not self.data.get("current_song"):
+        song = (self.data or {}).get("current_song")
+        current_position = song["position"] if song else (self.data or {}).get("last_position")
+        if current_position is None:
             return []
 
-        current_position = self.data["current_song"]["position"]
         upcoming = await self.db_manager.get_upcoming_songs(current_position, count)
 
         return upcoming
