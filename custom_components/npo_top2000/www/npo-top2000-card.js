@@ -81,12 +81,8 @@ const DEFAULTS = { layout: "full", upcoming_count: 3, show_history: true, show_f
 const FACT_SECONDS = 12;
 const SVG = "http://www.w3.org/2000/svg";
 
-/** The record from the logo in the colours of the theme, shown when there is no cover. */
-const RECORD = `<svg class="record" viewBox="0 0 100 100" aria-hidden="true">
-  <rect class="disc" x="14" y="10" width="72" height="80" rx="33"/>
-  <g><rect x="19" y="15" width="62" height="70" rx="28"/><rect x="24" y="20" width="52" height="60" rx="23"/>
-    <rect x="29" y="25" width="42" height="50" rx="19"/></g>
-  <rect class="hole" x="43" y="33" width="14" height="34" rx="7"/></svg>`;
+/** The logo, shown when there is no cover. */
+const LOGO = new URL("icon.svg", import.meta.url).href;
 
 const STYLE = `
   :host { display: block; }
@@ -94,13 +90,12 @@ const STYLE = `
   ha-card {
     --accent: var(--primary-color); --fill: var(--primary-color);
     --text: var(--primary-text-color); --soft: var(--secondary-text-color);
-    --disc: var(--secondary-text-color); --hole: var(--primary-color);
     --up: var(--success-color, #2e7d32); --down: var(--error-color, #c62828);
     overflow: hidden; container-type: inline-size; height: 100%; color: var(--text);
     font-family: var(--ha-font-family-body, inherit);
   }
   ha-card.top2000 {
-    --accent: #ff4b2b; --fill: linear-gradient(90deg, #ff2d78, #ff4b2b, #ffb300); --disc: #160a2b; --hole: #ffd23f;
+    --accent: #ff4b2b; --fill: linear-gradient(90deg, #ff2d78, #ff4b2b, #ffb300);
   }
   [hidden] { display: none !important; }
 
@@ -113,7 +108,6 @@ const STYLE = `
     --text: #fff; --soft: #e3dcf0; --up: #7df0a5; --down: #ffa3a3;
     position: relative; isolation: isolate; background: #160a2b; color: #fff;
   }
-  .top2000 .cover, .top2000 .thumb { background: #2a1a4a; }
   .glow { display: none; }
   .top2000 .glow {
     display: block; position: absolute; inset: 0; z-index: -1;
@@ -126,9 +120,8 @@ const STYLE = `
   .cover {
     width: 116px; height: 116px; border-radius: 10px; overflow: hidden; background: var(--secondary-background-color);
   }
-  .cover img, .cover svg, .thumb img, .thumb svg { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .record .disc { fill: var(--disc); } .record .hole { fill: var(--hole); }
-  .record g { fill: none; stroke: #fff; stroke-opacity: .22; }
+  .cover img, .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .cover.logo, .thumb.logo { background: none; border-radius: 0; box-shadow: none; }
   .info { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .number { display: block; font-size: 32px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
@@ -244,17 +237,21 @@ const numberFor = (value, logo, prefix = "") => {
   return svg;
 };
 
-/** Show a cover, or the record when there is none or it does not load. */
+/** Show a cover, or the logo when there is none or it does not load. */
 const setCover = (box, url) => {
-  box.innerHTML = RECORD;
-  if (typeof url !== "string" || !url.startsWith("https://")) return;
   const img = el("img");
   img.alt = "";
   img.referrerPolicy = "no-referrer";
-  img.onload = () => img.dataset.stale || box.replaceChildren(img);
-  if (box.pending) box.pending.dataset.stale = "1";
-  box.pending = img;
-  img.src = url;
+  const showLogo = () => {
+    img.onerror = null;
+    img.src = LOGO;
+    box.classList.add("logo");
+  };
+  img.onerror = showLogo;
+  box.classList.remove("logo");
+  if (typeof url === "string" && url.startsWith("https://")) img.src = url;
+  else showLogo();
+  box.replaceChildren(img);
 };
 
 const trendOf = (song) => {
