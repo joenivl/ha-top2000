@@ -243,4 +243,4 @@ Dit is een onofficieel project en is niet verbonden aan de NPO of NPO Radio 2.
 
 ## Licentie
 
-MIT
+[MIT](LICENSE)
