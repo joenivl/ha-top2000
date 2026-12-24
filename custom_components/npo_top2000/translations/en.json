@@ -45,5 +45,15 @@
         "description": "{rules_info}"
       }
     }
+  },
+  "entity": {
+    "sensor": {
+      "current_song": {
+        "state": {
+          "off_air": "Waiting for the Top 2000",
+          "no_song": "No Top 2000 song"
+        }
+      }
+    }
   }
 }

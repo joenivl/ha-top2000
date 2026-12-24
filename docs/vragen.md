@@ -4,7 +4,13 @@
 
 ## Waarom zie ik geen nummer?
 
-De integratie is gemaakt voor de uitzending van 25 tot en met 31 december. Daarbuiten kijkt hij elke 5 minuten en zie je alleen iets als er toevallig een nummer uit de lijst draait. Ook als er muziek van buiten de lijst draait, is de sensor leeg.
+De integratie is gemaakt voor de uitzending van 25 tot en met 31 december. Daarbuiten kijkt hij elke 5 minuten en zie je alleen iets als er toevallig een nummer uit de lijst draait. Ook als er muziek van buiten de lijst draait, zie je geen nummer.
+
+## Ik kan de kaart niet vinden
+
+1. Herstart Home Assistant volledig nadat je de update hebt geïnstalleerd. Alleen de integratie opnieuw laden of toevoegen is niet genoeg.
+2. Ververs je dashboard met Ctrl+Shift+R, of sluit de app af en open hem opnieuw.
+3. Kies **Kaart toevoegen**, open het tabblad **Per kaart** en zoek "Top 2000".
 
 ## Wat zie ik tijdens reclame of nieuws?
 

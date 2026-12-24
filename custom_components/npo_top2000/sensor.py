@@ -27,9 +27,12 @@ from .const import (
     CONF_UPCOMING_COUNT,
     DEFAULT_UPCOMING_COUNT,
 )
-from .coordinator import Top2000DataUpdateCoordinator
+from .coordinator import Top2000DataUpdateCoordinator, is_broadcast_period
 
 _LOGGER = logging.getLogger(__name__)
+
+STATE_NO_SONG = "no_song"
+STATE_OFF_AIR = "off_air"
 
 
 async def async_setup_entry(
@@ -62,12 +65,13 @@ class CurrentSongSensor(CoordinatorEntity, SensorEntity):
         self._attr_name = "NPO Top 2000 Current Song"
         self._attr_unique_id = f"{entry.entry_id}_{SENSOR_CURRENT_SONG}"
         self._attr_icon = "mdi:music-note"
+        self._attr_translation_key = SENSOR_CURRENT_SONG
 
     @property
     def native_value(self) -> Optional[str]:
         """Return the state of the sensor."""
         if not self.coordinator.data or not self.coordinator.data.get("current_song"):
-            return "unavailable"
+            return STATE_NO_SONG if is_broadcast_period() else STATE_OFF_AIR
 
         song = self.coordinator.data["current_song"]
         position = song.get("position", "?")
@@ -124,15 +128,6 @@ class CurrentSongSensor(CoordinatorEntity, SensorEntity):
                     attrs["position_trend_direction"] = "same"
 
         return attrs
-
-    @property
-    def available(self) -> bool:
-        """Return if entity is available."""
-        return (
-            self.coordinator.last_update_success
-            and self.coordinator.data is not None
-            and self.coordinator.data.get("current_song") is not None
-        )
 
 
 class UpcomingSongsSensor(CoordinatorEntity, SensorEntity):

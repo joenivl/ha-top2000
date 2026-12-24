@@ -45,5 +45,15 @@
         "description": "{rules_info}"
       }
     }
+  },
+  "entity": {
+    "sensor": {
+      "current_song": {
+        "state": {
+          "off_air": "Wacht op de Top 2000",
+          "no_song": "Geen Top 2000-nummer"
+        }
+      }
+    }
   }
 }
