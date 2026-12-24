@@ -21,6 +21,7 @@
 - **Hierna**: de komende 10 of 20 nummers
 - **Historie en trend**: de posities uit eerdere edities, en of een nummer stijgt (↑), daalt (↓) of gelijk blijft (→)
 - **Meldingen**: op artiest of titel, voor het huidige nummer en voor nummers die bijna komen, naar één of meer apparaten
+- **Eigen dashboardkaart**: past zich aan je thema aan en zit er meteen bij
 - **Fun facts**: gebaseerd op de officiële Top 2000-statistieken, plus 175 handgeschreven weetjes
 
 De volledige lijst van 2026 zit in de integratie. Een nieuwe editie komt mee met een update; je meldingsregels en -instellingen blijven dan behouden.
@@ -62,6 +63,28 @@ Home Assistant vraagt je om een koppeling met GitHub als je die nog niet hebt. H
 | Notificaties inschakelen | aan of uit | aan |
 
 Deze drie kies je bij het toevoegen. Wil je ze later wijzigen, verwijder de integratie dan en voeg hem opnieuw toe. Je meldingsregels blijven daarbij bewaard.
+
+## Dashboardkaart
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/joenivl/ha-top2000/main/assets/card.png" alt="De kaart in een licht thema, een donker thema en met de Top 2000-kleuren" width="800">
+</p>
+
+De kaart zit in de integratie; je hoeft niets extra's te installeren. Open je dashboard, kies **Kaart toevoegen** en zoek "NPO Radio 2 Top 2000". Zie je hem niet, ververs dan de pagina of herstart de app.
+
+De kaart gebruikt de kleuren en het lettertype van je eigen thema. Draait er geen nummer, dan telt hij af naar de volgende Top 2000.
+
+Alles is in te stellen op het scherm van de kaart, of in YAML:
+
+```yaml
+type: custom:npo-top2000-card
+upcoming_count: 3      # aantal komende nummers, 0 tot en met 20
+show_history: true     # posities per jaar
+show_facts: true       # fun facts, wisselen om de 12 seconden
+top2000_colors: false  # true voor de kleuren van het logo
+```
+
+De kaart vindt je sensoren zelf. Wil je ze toch kiezen, gebruik dan `entity` en `upcoming_entity`. Er worden nooit meer nummers getoond dan je bij de integratie hebt ingesteld (10 of 20).
 
 ## Meldingen
 
@@ -152,39 +175,7 @@ songs:
     # ...
 ```
 
-## Voorbeelden
-
-### Kaart met hoes en fun fact
-
-```yaml
-type: markdown
-content: |
-  {% set s = 'sensor.npo_top_2000_current_song' %}
-  {% if has_value(s) %}
-  ## #{{ state_attr(s, 'position') }} {{ state_attr(s, 'title') }}
-
-  **{{ state_attr(s, 'artist') }}** ({{ state_attr(s, 'year') }}) {{ state_attr(s, 'position_trend') or '' }}
-
-  <img src="{{ state_attr(s, 'cover_art_url') }}" width="200">
-
-  💡 {{ state_attr(s, 'fun_fact_1') }}
-  {% else %}
-  Er draait nu geen nummer uit de Top 2000.
-  {% endif %}
-```
-
-### Kaart met de komende nummers
-
-```yaml
-type: markdown
-title: Hierna in de Top 2000
-content: |
-  {% for song in state_attr('sensor.npo_top_2000_upcoming_songs', 'songs') or [] %}
-  - **#{{ song.position }}** {{ song.artist }} - {{ song.title }}
-  {% endfor %}
-```
-
-### Eigen automatisering
+## Voorbeeld van een automatisering
 
 ```yaml
 alias: Top 2000 - Queen op de radio
@@ -228,7 +219,6 @@ Nee, alleen met NPO Radio 2 en de Top 2000.
 
 ## Ideeën voor later
 
-- Eigen dashboardkaart
 - Actie om handmatig te verversen
 - Aankondigingen via spraak
 
@@ -237,7 +227,7 @@ Nee, alleen met NPO Radio 2 en de Top 2000.
 - Lijst, statistieken en huidig nummer: [NPO Radio 2](https://www.nporadio2.nl/top2000)
 - Historie: [Top2000app](https://github.com/Top2000app/data)
 - Hoezen: NPO, Deezer, Apple Music en de [Cover Art Archive](https://musicbrainz.org/doc/Cover_Art_Archive) van MusicBrainz
-- Cijfers in het logo: [Rubik](https://fonts.google.com/specimen/Rubik) (SIL Open Font License)
+- Cijfers in het logo en de kaart: [Rubik](https://fonts.google.com/specimen/Rubik) (SIL Open Font License)
 
 Dit is een onofficieel project en is niet verbonden aan de NPO of NPO Radio 2.
 
