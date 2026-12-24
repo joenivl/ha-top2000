@@ -1,0 +1,35 @@
+[← Terug naar de README](../README.md)
+
+# Veelgestelde vragen
+
+## Waarom zie ik geen nummer?
+
+De integratie is gemaakt voor de uitzending van 25 tot en met 31 december. Daarbuiten kijkt hij elke 5 minuten en zie je alleen iets als er toevallig een nummer uit de lijst draait. Ook als er muziek van buiten de lijst draait, is de sensor leeg.
+
+## Wat zie ik tijdens reclame of nieuws?
+
+Het laatste nummer blijft staan tot het volgende begint. NPO geeft alleen nummers door, geen reclame of nieuws.
+
+## Hoe snel verschijnt een nieuw nummer?
+
+Tijdens de uitzending meestal binnen het ingestelde interval, zodra NPO het nummer doorgeeft.
+
+## Waarom hebben sommige nummers minder historie?
+
+De integratie bevat de posities vanaf 2018. Nummers die een jaar niet in de lijst stonden, hebben voor dat jaar geen positie.
+
+## Werkt dit ook met andere zenders?
+
+Nee, alleen met NPO Radio 2 en de Top 2000.
+
+## Ik had de integratie al via HACS. Wat nu?
+
+Na de overstap naar Home Assistant 2026.11 staat hij vanzelf in de Marketplace.
+
+## Hoe werkt het?
+
+- De lijst, historie en fun facts staan in een lokale SQLite-database.
+- Het huidige nummer komt van NPO Radio 2. Lukt dat niet, dan is [onlineradiobox](https://onlineradiobox.com/nl/radio2/) de reserve.
+- Schrijfwijzen kunnen verschillen, dus artiest en titel worden slim vergeleken met de lijst. Dat gebeurt alleen als er een ander nummer draait.
+- De komende nummers volgen uit de positie in de lijst, want de Top 2000 telt af van 2000 naar 1.
+- Hoezen zitten als link in de database. Werkt een link niet meer, dan is de hoes van NPO de reserve en daarna MusicBrainz.
