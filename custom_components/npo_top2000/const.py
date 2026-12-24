@@ -73,7 +73,8 @@ RULE_TYPE_TITLE = "title"
 RULE_TYPE_POSITION_RANGE = "position_range"
 
 # Fuzzy matching
-FUZZY_MATCH_THRESHOLD = 85  # 0-100, higher = stricter matching
+TITLE_MATCH_THRESHOLD = 88  # 0-100, higher = stricter matching
+ARTIST_MATCH_THRESHOLD = 75
 
 # HTTP
 HTTP_TIMEOUT_CONNECT = 10  # seconds

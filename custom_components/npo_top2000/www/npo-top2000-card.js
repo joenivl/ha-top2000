@@ -30,7 +30,11 @@ const TEXT = {
     missingText: "Voeg de integratie NPO Radio 2 Top 2000 toe, of kies de sensoren in de kaartinstellingen.",
     history: "Posities per jaar",
     description: "Het huidige nummer, fun facts en wat er hierna komt",
+    startsIn: (time) => `Begint over ${time}`,
+    close: "Sluiten",
+    layouts: { full: "Normaal", compact: "Klein, met pop-up" },
     form: {
+      layout: "Weergave",
       entity: "Sensor huidig nummer",
       upcoming_entity: "Sensor komende nummers",
       upcoming_count: "Aantal komende nummers",
@@ -55,7 +59,11 @@ const TEXT = {
     missingText: "Add the NPO Radio 2 Top 2000 integration, or pick the sensors in the card settings.",
     history: "Position per year",
     description: "The current song, fun facts and what comes next",
+    startsIn: (time) => `Starts in ${time}`,
+    close: "Close",
+    layouts: { full: "Normal", compact: "Small, with pop-up" },
     form: {
+      layout: "Layout",
       entity: "Current song sensor",
       upcoming_entity: "Upcoming songs sensor",
       upcoming_count: "Number of upcoming songs",
@@ -69,7 +77,7 @@ const TEXT = {
 
 const textFor = (hass) => TEXT[(hass?.locale?.language ?? hass?.language ?? "nl").startsWith("nl") ? "nl" : "en"];
 
-const DEFAULTS = { upcoming_count: 3, show_history: true, show_facts: true, top2000_colors: false };
+const DEFAULTS = { layout: "full", upcoming_count: 3, show_history: true, show_facts: true, top2000_colors: false };
 const FACT_SECONDS = 12;
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -168,6 +176,32 @@ const STYLE = `
   .count { display: flex; gap: 22px; margin-top: 18px; }
   .count span { display: block; font-size: 13px; color: var(--soft); }
 
+  .mini {
+    display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+    width: 100%; height: 100%; min-height: 56px; box-sizing: border-box; padding: 7px 12px; border: 0;
+    background: none; color: var(--text); font: inherit; text-align: start; cursor: pointer;
+  }
+  .mini:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--ha-card-border-radius, 12px); }
+  .top2000 .mini {
+    --text: #fff; --soft: #e3dcf0; --up: #7df0a5; --down: #ffa3a3;
+    background: linear-gradient(115deg, #4d1645, #5b1c31 45%, #5c3a1f);
+  }
+  .mini .song div:first-child { color: var(--text); }
+  .mini .song div:last-child { color: var(--soft); }
+
+  dialog {
+    width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 48px); padding: 0; border: 0; overflow: auto;
+    background: var(--ha-card-background, var(--card-background-color, #fff)); color: var(--primary-text-color);
+    border-radius: var(--ha-card-border-radius, 12px); box-shadow: 0 16px 48px rgb(0 0 0 / .35);
+    --ha-card-border-width: 0px; --ha-card-box-shadow: none; overscroll-behavior: contain;
+  }
+  dialog::backdrop { background: rgb(0 0 0 / .5); }
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 4px 16px; font-family: var(--ha-font-family-body, inherit); font-weight: 600; }
+  .bar button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+  .bar button:hover { background: var(--secondary-background-color); }
+  .bar button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -4px; }
+  .bar svg { width: 24px; height: 24px; display: block; margin: auto; }
+
   @container (max-width: 339px) {
     .hero { grid-template-columns: 76px minmax(0, 1fr); gap: 12px; padding: 12px; align-items: center; }
     .cover { width: 76px; height: 76px; }
@@ -244,6 +278,12 @@ const broadcast = (now) => {
   return { year, start, onAir: now >= start };
 };
 
+/** Days, hours and minutes until the start. */
+const timeParts = (start) => {
+  const minutes = Math.ceil((start - Date.now()) / 60e3);
+  return [Math.floor(minutes / 1440), Math.floor(minutes / 60) % 24, minutes % 60];
+};
+
 const findSensors = (hass) => {
   const ids = Object.values(hass.entities ?? {})
     .filter((entity) => entity.platform === "npo_top2000")
@@ -262,6 +302,18 @@ class NpoTop2000Card extends HTMLElement {
     const sensor = { entity: { filter: { integration: "npo_top2000", domain: "sensor" } } };
     return {
       schema: [
+        {
+          name: "layout",
+          default: "full",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: Object.entries(textFor(document.querySelector("home-assistant")?.hass).layouts).map(
+                ([value, name]) => ({ value, label: name })
+              ),
+            },
+          },
+        },
         { name: "entity", selector: sensor },
         { name: "upcoming_entity", selector: sensor },
         { name: "upcoming_count", default: DEFAULTS.upcoming_count, selector: { number: { min: 0, max: 20, mode: "slider" } } },
@@ -280,6 +332,7 @@ class NpoTop2000Card extends HTMLElement {
     if (!Number.isInteger(count) || count < 0 || count > 20) {
       throw new Error("upcoming_count: 0 - 20");
     }
+    if (!["full", "compact", undefined].includes(config.layout)) throw new Error("layout: full, compact");
     this._config = { ...DEFAULTS, ...config, upcoming_count: count };
     this._seen = undefined;
     this._update();
@@ -291,11 +344,17 @@ class NpoTop2000Card extends HTMLElement {
   }
 
   getCardSize() {
-    return 5 + (this._config?.upcoming_count ?? 0);
+    return this._compact ? 1 : 5 + (this._config?.upcoming_count ?? 0);
   }
 
   getGridOptions() {
-    return { columns: 12, min_columns: 6, rows: "auto" };
+    return this._compact
+      ? { columns: 6, min_columns: 6, rows: 1, min_rows: 1 }
+      : { columns: 12, min_columns: 6, rows: "auto" };
+  }
+
+  get _compact() {
+    return this._config?.layout === "compact";
   }
 
   connectedCallback() {
@@ -311,13 +370,15 @@ class NpoTop2000Card extends HTMLElement {
     if (document.hidden) return;
     this._seconds += 1;
     if (this._seconds % FACT_SECONDS === 0) this._nextFact();
-    if (this._seconds % 15 === 0 && !this._song) this._renderIdle();
+    if (this._seconds % 15 === 0 && this._hass && !this._song) this._compact ? this._renderMini() : this._renderIdle();
   }
 
   _build() {
     const root = this.attachShadow({ mode: "open" });
     root.innerHTML = `<style>${STYLE}</style><ha-card>
-      <div class="hero" role="button" tabindex="0" hidden>
+      <button class="mini" type="button" aria-haspopup="dialog" hidden><div class="thumb"></div>
+        <div class="song"><div></div><div></div></div><div class="trend"></div></button>
+      <div class="full"><div class="hero" role="button" tabindex="0" hidden>
         <div class="glow"></div><div class="cover"></div>
         <div class="info"><div class="top"><div class="place"></div><div class="trend"></div></div>
           <h2 class="title"></h2><div class="artist"></div></div>
@@ -329,8 +390,22 @@ class NpoTop2000Card extends HTMLElement {
           <div class="chart"></div><div class="years"></div></section>
         <section class="fact" hidden><div class="label"><b></b></div><div class="facts"></div></section>
         <section class="next" hidden><div class="label"><b></b></div><ol></ol></section>
-      </div></ha-card>`;
+      </div></div></ha-card>
+      <dialog><div class="bar"><span>Top 2000</span><button type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button></div></dialog>`;
     this._ = (selector) => root.querySelector(selector);
+
+    const dialog = this._("dialog");
+    this._(".mini").addEventListener("click", () => this._openPopup());
+    this._(".bar button").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => event.target === dialog && dialog.close());
+    // The details of Home Assistant would open behind the pop-up
+    dialog.addEventListener("hass-more-info", () => dialog.close());
+    dialog.addEventListener("close", () => {
+      this._popup?.remove();
+      this._popup = undefined;
+    });
 
     const hero = this._(".hero");
     const open = () =>
@@ -365,9 +440,59 @@ class NpoTop2000Card extends HTMLElement {
 
     this._("ha-card").classList.toggle("top2000", Boolean(this._config.top2000_colors));
     this._song = current?.attributes.position ? current.attributes : null;
-    this._renderSong(current);
+    this._(".mini").hidden = !this._compact;
+    this._(".full").hidden = this._compact;
+    if (this._compact) {
+      this._renderMini();
+      if (this._popup) this._popup.hass = this._hass;
+      return;
+    }
+    this._renderSong();
     this._renderIdle();
     this._renderNext(upcoming?.attributes);
+  }
+
+  _openPopup() {
+    this._popup = document.createElement("npo-top2000-card");
+    this._popup.setConfig({ ...this._config, layout: "full" });
+    this._popup.hass = this._hass;
+    this._("dialog").append(this._popup);
+    this._("dialog").setAttribute("aria-label", "Top 2000");
+    this._(".bar button").setAttribute("aria-label", textFor(this._hass).close);
+    this._("dialog").showModal();
+  }
+
+  _renderMini() {
+    const song = this._song;
+    const text = textFor(this._hass);
+    const [title, details] = this._(".mini .song").children;
+    const thumb = this._(".mini .thumb");
+    const cover = song?.cover_art_url;
+    if (this._miniCover !== cover || !thumb.firstChild) {
+      this._miniCover = cover;
+      setCover(thumb, cover);
+    }
+    setTrend(this._(".mini .trend"), song ?? {});
+    if (song) {
+      title.textContent = song.title;
+      details.textContent = `#${song.position} · ${song.artist}`;
+      return;
+    }
+    const { start, onAir } = broadcast(Date.now());
+    const missing = !this._hass.states[this._ids.current];
+    title.textContent = missing ? text.missingTitle : onAir ? text.pauseTitle : text.offTitle;
+    details.textContent = missing || onAir ? "NPO Radio 2" : text.startsIn(this._timeLeft(start));
+  }
+
+  /** The two largest parts of the time until the start, like "13 uur 5 min". */
+  _timeLeft(start) {
+    const text = textFor(this._hass);
+    const parts = timeParts(start);
+    const first = Math.min(parts.findIndex(Boolean), 1);
+    return parts
+      .map((value, index) => `${value} ${(value === 1 ? text.unit : text.units)[index]}`)
+      .slice(first, first + 2)
+      .join(" ");
   }
 
   _renderSong() {
@@ -382,7 +507,7 @@ class NpoTop2000Card extends HTMLElement {
     this._(".place").replaceChildren(numberFor(song.position, this._config.top2000_colors, "#"));
     this._(".title").textContent = song.title;
     this._(".artist").textContent = [song.artist, song.year].filter(Boolean).join(" · ");
-    setTrend(this._(".trend"), song);
+    setTrend(this._(".hero .trend"), song);
     if (this._cover !== song.cover_art_url || !this._(".cover").firstChild) {
       this._cover = song.cover_art_url;
       setCover(this._(".cover"), song.cover_art_url);
@@ -450,8 +575,7 @@ class NpoTop2000Card extends HTMLElement {
     this._(".count").hidden = !counting;
     if (!counting) return;
 
-    const minutes = Math.ceil((start - Date.now()) / 60e3);
-    const parts = [Math.floor(minutes / 1440), Math.floor(minutes / 60) % 24, minutes % 60];
+    const parts = timeParts(start);
     this._(".count").replaceChildren(
       ...parts.map((value, index) => {
         const part = el("div");
