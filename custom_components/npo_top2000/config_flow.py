@@ -22,14 +22,12 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     DOMAIN,
-    CONF_UPCOMING_COUNT,
     CONF_ARTISTS,
     CONF_NOTIFICATION_TARGETS,
     CONF_NOTIFY_AHEAD,
     CONF_NOTIFY_CURRENT_SONG,
     CONF_SEND_TEST,
     CONF_SONGS,
-    DEFAULT_UPCOMING_COUNT,
     MAX_NOTIFY_AHEAD,
     PERSISTENT_NOTIFICATION,
     SUBENTRY_NOTIFICATION,
@@ -48,26 +46,13 @@ class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> FlowResult:
         """Handle the initial step."""
         if user_input is not None:
-            # Create entry
             return self.async_create_entry(
                 title="NPO Radio 2 Top 2000",
-                data=user_input,
+                data={},
             )
 
-        # Show configuration form
-        data_schema = vol.Schema(
-            {
-                vol.Optional(
-                    CONF_UPCOMING_COUNT,
-                    default=DEFAULT_UPCOMING_COUNT,
-                ): vol.In([10, 20]),
-            }
-        )
-
-        return self.async_show_form(
-            step_id="user",
-            data_schema=data_schema,
-        )
+        # Nothing to choose, only confirm
+        return self.async_show_form(step_id="user")
 
     @classmethod
     @callback

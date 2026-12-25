@@ -3,10 +3,7 @@
     "step": {
       "user": {
         "title": "NPO Radio 2 Top 2000",
-        "description": "Configureer je NPO Radio 2 Top 2000 integratie",
-        "data": {
-          "upcoming_count": "Aantal komende nummers om te tonen"
-        }
+        "description": "Er valt niets in te stellen. Klik op Verzenden en je bent klaar."
       }
     }
   },

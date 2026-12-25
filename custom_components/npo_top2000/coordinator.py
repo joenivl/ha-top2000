@@ -237,7 +237,7 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                 musicbrainz_id=release_group_id,
             )
 
-    async def async_get_upcoming_songs(self, count: int = 10) -> list[dict]:
+    async def async_get_upcoming_songs(self, count: int) -> list[dict]:
         """Get upcoming songs based on current position."""
         song = (self.data or {}).get("current_song")
         current_position = song["position"] if song else (self.data or {}).get("last_position")

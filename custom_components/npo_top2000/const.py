@@ -2,7 +2,6 @@
 DOMAIN = "npo_top2000"
 
 # Configuration
-CONF_UPCOMING_COUNT = "upcoming_count"
 CONF_ENABLE_NOTIFICATIONS = "enable_notifications"  # Version 0.3.6 and older
 CONF_NOTIFICATION_TARGETS = "notification_targets"  # List of notify services
 CONF_NOTIFY_CURRENT_SONG = "notify_current_song"
@@ -13,7 +12,7 @@ CONF_SEND_TEST = "send_test"
 SUBENTRY_NOTIFICATION = "notification"
 
 # Defaults
-DEFAULT_UPCOMING_COUNT = 10
+UPCOMING_COUNT = 20  # Songs in the sensor, the card chooses how many it shows
 
 MAX_NOTIFY_AHEAD = 10
 PERSISTENT_NOTIFICATION = "persistent_notification"
