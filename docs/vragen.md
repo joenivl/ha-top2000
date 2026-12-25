@@ -40,6 +40,7 @@ Na de overstap naar Home Assistant 2026.11 staat hij vanzelf in de Marketplace.
 ## Hoe werkt het?
 
 - De lijst, historie en fun facts staan in een lokale SQLite-database.
+- De fun facts over de nummers zijn geschreven met onder meer NPO Radio 2, Songfacts, Wikipedia en interviews als bronnen. Klopt er een niet? [Laat het weten](https://github.com/joenivl/ha-top2000/issues).
 - Het huidige nummer komt van NPO Radio 2. Lukt dat niet, dan is [onlineradiobox](https://onlineradiobox.com/nl/radio2/) de reserve.
 - Schrijfwijzen kunnen verschillen, dus artiest en titel worden slim vergeleken met de lijst. Dat gebeurt alleen als er een ander nummer draait.
 - De komende nummers volgen uit de positie in de lijst, want de Top 2000 telt af van 2000 naar 1.
