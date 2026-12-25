@@ -101,6 +101,10 @@ CREATE TABLE IF NOT EXISTS notification_settings (
 """
 
 
+# During the Top 2000 NPO puts the position before the title: "#1904: Praise You"
+LISTED_POSITION = re.compile(r"^\s*#\s*(\d{1,4})\s*[:.\-–]?\s+")
+
+
 @lru_cache(maxsize=8192)
 def _simplify(text: str) -> str:
     """Return text without accents, punctuation, capitals and small words."""
@@ -136,6 +140,14 @@ def match_score(artist: str, title: str, song_artist: str, song_title: str) -> f
         return 0
 
     return title_score + artist_score + full_title + full_artist
+
+
+def _is_listed_song(artist: str, title: str, song_artist: str, song_title: str) -> bool:
+    """Check loosely if the song at the position that NPO gives is the right one."""
+    return (
+        fuzz.token_set_ratio(_simplify(artist), _simplify(song_artist)) >= ARTIST_MATCH_THRESHOLD
+        or fuzz.ratio(_main_title(title), _main_title(song_title)) >= ARTIST_MATCH_THRESHOLD
+    )
 
 
 def install_bundled_database(source_db: Path, db_path: Path) -> bool:
@@ -256,6 +268,11 @@ class DatabaseManager:
 
         Returns song data with fun facts if match found, None otherwise.
         """
+        listed = LISTED_POSITION.match(title)
+        listed_position = int(listed[1]) if listed else None
+        if listed:
+            title = title[listed.end():]
+
         async with aiosqlite.connect(self.db_path) as db:
             # Get all songs for fuzzy matching
             async with db.execute(
@@ -269,6 +286,8 @@ class DatabaseManager:
 
             for song in songs:
                 score = match_score(artist, title, song[2], song[3])
+                if song[1] == listed_position and _is_listed_song(artist, title, song[2], song[3]):
+                    score += 1000
                 if score > best_score:
                     best_score = score
                     best_match = {
