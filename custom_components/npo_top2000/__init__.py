@@ -3,10 +3,11 @@ import asyncio
 import logging
 import sqlite3
 from pathlib import Path
+from types import MappingProxyType
 
 from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
 from homeassistant.components.http import StaticPathConfig
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigSubentry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
@@ -17,9 +18,20 @@ from homeassistant.loader import async_get_integration
 from .const import (
     DOMAIN,
     DB_NAME,
+    CONF_ARTISTS,
+    CONF_ENABLE_NOTIFICATIONS,
+    CONF_NOTIFICATION_TARGETS,
+    CONF_NOTIFY_AHEAD,
+    CONF_NOTIFY_CURRENT_SONG,
+    CONF_SONGS,
     CONF_UPDATE_INTERVAL,
     CURRENT_EDITION,
     DEFAULT_UPDATE_INTERVAL,
+    MAX_NOTIFY_AHEAD,
+    PERSISTENT_NOTIFICATION,
+    RULE_TYPE_ARTIST,
+    RULE_TYPE_TITLE,
+    SUBENTRY_NOTIFICATION,
 )
 from .coordinator import Top2000DataUpdateCoordinator
 from .database import DatabaseManager, install_bundled_database
@@ -46,6 +58,54 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         [StaticPathConfig(STATIC_URL, str(STATIC_DIR), False)]
     )
     return True
+
+
+async def _async_import_notifications(
+    hass: HomeAssistant, entry: ConfigEntry, db_manager: DatabaseManager
+) -> None:
+    """Turn the rules of version 0.3.6 and older into one notification."""
+    rules = await db_manager.get_notification_rules()
+    if not rules or not entry.data.get(CONF_ENABLE_NOTIFICATIONS, True):
+        return
+
+    settings = await db_manager.get_notification_settings()
+    names = await db_manager.get_artist_names()
+    known = {name.lower(): name for name in names.values()}
+    artists = [
+        known.get(rule["match_pattern"].strip().lower(), rule["match_pattern"].strip())
+        for rule in rules
+        if rule["rule_type"] == RULE_TYPE_ARTIST
+    ]
+    songs = [
+        rule["match_pattern"].strip() for rule in rules if rule["rule_type"] == RULE_TYPE_TITLE
+    ]
+    ahead = max(settings["upcoming_notify_positions"], default=0)
+
+    hass.config_entries.async_add_subentry(
+        entry,
+        ConfigSubentry(
+            data=MappingProxyType(
+                {
+                    CONF_ARTISTS: list(dict.fromkeys(filter(None, artists))),
+                    CONF_SONGS: list(dict.fromkeys(filter(None, songs))),
+                    CONF_NOTIFICATION_TARGETS: [
+                        name
+                        if "." in name or name == PERSISTENT_NOTIFICATION
+                        else f"notify.{name}"
+                        for name in settings["notification_targets"]
+                    ],
+                    CONF_NOTIFY_CURRENT_SONG: settings["notify_current_song"],
+                    CONF_NOTIFY_AHEAD: min(max(ahead, 0), MAX_NOTIFY_AHEAD)
+                    if settings["notify_upcoming_song"]
+                    else 0,
+                }
+            ),
+            subentry_type=SUBENTRY_NOTIFICATION,
+            title="Mijn favorieten",
+            unique_id=None,
+        ),
+    )
+    await db_manager.delete_notification_rules()
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -83,6 +143,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception as err:
         _LOGGER.error("Failed to initialize database: %s", err)
         return False
+
+    await _async_import_notifications(hass, entry, db_manager)
 
     # Get aiohttp session
     session = async_get_clientsession(hass)

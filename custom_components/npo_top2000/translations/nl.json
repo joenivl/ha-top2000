@@ -6,43 +6,72 @@
         "description": "Configureer je NPO Radio 2 Top 2000 integratie",
         "data": {
           "upcoming_count": "Aantal komende nummers om te tonen",
-          "update_interval": "Update interval (seconden)",
-          "enable_notifications": "Notificaties inschakelen"
+          "update_interval": "Update interval (seconden)"
         }
       }
     }
   },
-  "options": {
-    "step": {
-      "menu": {
-        "title": "Notificatie Regels",
-        "menu_options": {
-          "notification_settings": "Notificatie instellingen",
-          "add_rule": "Notificatie regel toevoegen",
-          "list_rules": "Bestaande regels beheren"
+  "config_subentries": {
+    "notification": {
+      "entry_type": "Melding",
+      "initiate_flow": {
+        "user": "Melding toevoegen",
+        "reconfigure": "Melding aanpassen"
+      },
+      "step": {
+        "user": {
+          "title": "Melding toevoegen",
+          "description": "Kies van welke artiesten en nummers je een melding wilt. Meldingen komen alleen tijdens de Top 2000.",
+          "data": {
+            "name": "Naam",
+            "artists": "Artiesten",
+            "songs": "Nummers",
+            "notification_targets": "Stuur naar",
+            "notify_current_song": "Melding als het nummer begint",
+            "notify_ahead": "Hoeveel nummers van tevoren",
+            "send_test": "Stuur nu een testmelding"
+          },
+          "data_description": {
+            "name": "Bijvoorbeeld \"Mijn favorieten\" of \"Woonkamer\".",
+            "artists": "Zoek in de lijst of typ zelf een deel van de naam.",
+            "songs": "Zoek in de lijst of typ zelf een deel van de titel.",
+            "notification_targets": "Kies \"Home Assistant\" voor een melding in Home Assistant zelf.",
+            "notify_ahead": "Kies 0 als je vooraf geen melding wilt.",
+            "send_test": "Je krijgt hem zodra je op Verzend klikt."
+          }
+        },
+        "reconfigure": {
+          "title": "Melding aanpassen",
+          "description": "Kies van welke artiesten en nummers je een melding wilt. Meldingen komen alleen tijdens de Top 2000.",
+          "data": {
+            "name": "Naam",
+            "artists": "Artiesten",
+            "songs": "Nummers",
+            "notification_targets": "Stuur naar",
+            "notify_current_song": "Melding als het nummer begint",
+            "notify_ahead": "Hoeveel nummers van tevoren",
+            "send_test": "Stuur nu een testmelding"
+          },
+          "data_description": {
+            "name": "Bijvoorbeeld \"Mijn favorieten\" of \"Woonkamer\".",
+            "artists": "Zoek in de lijst of typ zelf een deel van de naam.",
+            "songs": "Zoek in de lijst of typ zelf een deel van de titel.",
+            "notification_targets": "Kies \"Home Assistant\" voor een melding in Home Assistant zelf.",
+            "notify_ahead": "Kies 0 als je vooraf geen melding wilt.",
+            "send_test": "Je krijgt hem zodra je op Verzend klikt."
+          }
         }
       },
-      "notification_settings": {
-        "title": "Notificatie Instellingen",
-        "description": "{info}",
-        "data": {
-          "notification_targets": "Notificatie doelen (komma-gescheiden)",
-          "notify_current_song": "Notificeer voor huidige nummer",
-          "notify_upcoming_song": "Notificeer voor komende nummers",
-          "upcoming_notify_positions": "Komende posities om te controleren (komma-gescheiden)"
-        }
+      "error": {
+        "no_name": "Vul een naam in.",
+        "no_music": "Kies minstens één artiest of nummer.",
+        "no_moment": "Zet de melding aan als het nummer begint, of kies hoeveel nummers van tevoren.",
+        "no_targets": "Kies minstens één plek voor je meldingen.",
+        "test_failed": "De testmelding is niet gelukt voor: {failed}. Er is nog niets opgeslagen. Kies iets anders of zet de testmelding uit."
       },
-      "add_rule": {
-        "title": "Notificatie Regel Toevoegen",
-        "description": "Ontvang een notificatie wanneer een specifieke artiest of nummer wordt afgespeeld. {example}",
-        "data": {
-          "rule_type": "Type regel",
-          "pattern": "Zoekpatroon"
-        }
-      },
-      "list_rules": {
-        "title": "Notificatie Regels Beheren",
-        "description": "{rules_info}"
+      "abort": {
+        "not_loaded": "De integratie is niet gestart. Probeer het zo nog eens.",
+        "reconfigure_successful": "De melding is aangepast."
       }
     }
   },

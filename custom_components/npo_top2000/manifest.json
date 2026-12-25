@@ -1,6 +1,7 @@
 {
   "domain": "npo_top2000",
   "name": "NPO Radio 2 Top 2000",
+  "after_dependencies": ["mobile_app"],
   "categories": ["media_entertainment.music_radio_services"],
   "codeowners": ["@joenivl"],
   "config_flow": true,
@@ -15,5 +16,6 @@
     "musicbrainzngs>=0.7.1",
     "rapidfuzz>=3.0.0"
   ],
-  "version": "0.3.6"
+  "single_config_entry": true,
+  "version": "0.3.7"
 }

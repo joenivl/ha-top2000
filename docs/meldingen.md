@@ -2,35 +2,36 @@
 
 # Meldingen
 
-Je krijgt alleen meldingen tijdens de Top 2000, als **Notificaties inschakelen** aan staat en er minstens één regel is. Klik bij de integratie op **Configureren**.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/joenivl/ha-top2000/main/assets/notifications.png" alt="Links de lijst met meldingen en een melding in Home Assistant, rechts het scherm waarop je een melding instelt" width="800">
+</p>
 
-## Regel toevoegen
+Je krijgt een melding als een artiest of nummer van jouw keuze draait of bijna komt, alleen tijdens de Top 2000. Klik bij de integratie op **Melding toevoegen**.
 
-Kies **Notificatie regel toevoegen**, daarna *Artist* of *Title* en vul een zoekwoord in, bijvoorbeeld `Queen` of `Bohemian Rhapsody`. Een deel van de naam is genoeg en hoofdletters maken niet uit.
+Je kunt meer meldingen maken, bijvoorbeeld een voor je eigen telefoon en een voor de tablet in de woonkamer. Past een nummer bij meer meldingen, dan krijgt elk apparaat er toch maar één. Aanpassen of verwijderen doe je bij de melding zelf.
 
-## Instellingen
+| Instelling | Uitleg |
+|---|---|
+| Naam | Zo herken je de melding in de lijst |
+| Artiesten | Kies uit de lijst. `Queen` geeft ook "Queen & David Bowie", maar niet "Queens Of The Stone Age" |
+| Nummers | Kies uit de lijst |
+| Stuur naar | Je telefoon of een andere plek. Kies *Home Assistant* voor een melding in Home Assistant zelf |
+| Melding als het nummer begint | Standaard aan |
+| Hoeveel nummers van tevoren | Bij 3 krijg je één melding zodra het nummer binnen drie nummers komt. Kies 0 voor geen melding vooraf |
+| Stuur nu een testmelding | Zo weet je meteen of het werkt |
 
-Onder **Notificatie instellingen**:
+Bij artiesten en nummers kun je ook zelf iets typen, zoals `Borsato`. Je krijgt dan een melding bij alles waar dat in voorkomt. Hoofdletters maken niet uit.
 
-| Instelling | Uitleg | Standaard |
-|---|---|---|
-| Notificatie doelen | Eén of meer doelen, gescheiden door komma's | `persistent_notification` |
-| Notificeer voor huidige nummer | Melding zodra het nummer draait | aan |
-| Notificeer voor komende nummers | Melding als het nummer bijna komt | uit |
-| Komende posities om te controleren | `1,2,3` kijkt naar de eerstvolgende drie nummers | `1,2,3` |
+Staat je telefoon niet in de lijst? Installeer dan de Home Assistant-app, log in en sta meldingen toe.
 
-Onder **Bestaande regels beheren** kun je regels bekijken of verwijderen.
-
-## Doelen
-
-Een doel is de naam van een notify-actie, zoals `notify.mobile_app_iphone`. Je vindt ze bij de ontwikkelaarstools onder **Acties**; zoek op `notify`. Gebruik `persistent_notification` voor een melding in Home Assistant zelf.
+Kom je van versie 0.3.6 of ouder? Je regels staan dan samen in één melding: "Mijn favorieten".
 
 ## Voorbeeld
 
 ```
 NPO Radio 2 Top 2000
 
-Binnenkort op Radio 2:
+Over 3 nummers op Radio 2:
 #11: Dire Straits - Brothers In Arms (1985)
 
 💡 Mark Knopfler schreef dit ten tijde van de Falklandoorlog in 1982. Het gelijknamige album werd een van de eerste grote cd-hits.
