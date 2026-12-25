@@ -60,21 +60,21 @@ def _seconds_left(ends_at: Optional[str]) -> Optional[float]:
     return (end - dt_util.utcnow()).total_seconds()
 
 
-def _next_update(seconds_left: Optional[float], interval: float, is_new: bool = False) -> float:
+def _next_update(seconds_left: Optional[float], is_new: bool = False) -> float:
     """
     Return the seconds to wait: long during a song, short around its end.
 
-    Falls back to the interval of the user during breaks, or when NPO does not
+    Falls back to the default interval during breaks, or when NPO does not
     say when the song ends. NPO sometimes corrects a new song within a minute, so
     the first wait is never longer than that interval.
     """
     if seconds_left is None or seconds_left < -CHANGE_AFTER_END:
-        return interval
+        return DEFAULT_UPDATE_INTERVAL
     return max(
         CHANGE_UPDATE_INTERVAL,
         min(
             seconds_left - CHANGE_BEFORE_END,
-            interval if is_new else max(PLAYING_UPDATE_INTERVAL, interval),
+            DEFAULT_UPDATE_INTERVAL if is_new else PLAYING_UPDATE_INTERVAL,
         ),
     )
 
@@ -88,7 +88,6 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
         entry: ConfigEntry,
         session: aiohttp.ClientSession,
         db_manager: DatabaseManager,
-        update_interval: int = DEFAULT_UPDATE_INTERVAL,
     ):
         """Initialize coordinator."""
         self.db_manager = db_manager
@@ -103,8 +102,6 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
         self._last_track: Optional[tuple] = None
         self._last_match: Optional[dict] = None
 
-        self._broadcast_interval = timedelta(seconds=update_interval)
-
         # Song and target of every message that a song is coming up
         self._announced: set[tuple[int, str]] = set()
 
@@ -113,7 +110,7 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER,
             config_entry=entry,
             name=DOMAIN,
-            update_interval=timedelta(seconds=update_interval),
+            update_interval=timedelta(seconds=DEFAULT_UPDATE_INTERVAL),
         )
 
     async def _async_update_data(self) -> dict:
@@ -128,7 +125,7 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
             self.update_interval = _idle_update()
             return {"current_song": None, "song_changed": False}
 
-        self.update_interval = self._broadcast_interval
+        self.update_interval = timedelta(seconds=DEFAULT_UPDATE_INTERVAL)
 
         try:
             # Step 1: Fetch current NPO metadata
@@ -145,7 +142,6 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
             self.update_interval = timedelta(
                 seconds=_next_update(
                     seconds_left,
-                    self._broadcast_interval.total_seconds(),
                     is_new=(artist, title) != self._last_track,
                 )
             )

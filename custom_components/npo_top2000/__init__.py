@@ -24,9 +24,7 @@ from .const import (
     CONF_NOTIFY_AHEAD,
     CONF_NOTIFY_CURRENT_SONG,
     CONF_SONGS,
-    CONF_UPDATE_INTERVAL,
     CURRENT_EDITION,
-    DEFAULT_UPDATE_INTERVAL,
     MAX_NOTIFY_AHEAD,
     PERSISTENT_NOTIFICATION,
     RULE_TYPE_ARTIST,
@@ -150,13 +148,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     session = async_get_clientsession(hass)
 
     # Create coordinator
-    update_interval = entry.data.get(CONF_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL)
     coordinator = Top2000DataUpdateCoordinator(
         hass,
         entry,
         session,
         db_manager,
-        update_interval=update_interval,
     )
 
     # Fetch initial data

@@ -1,11 +1,8 @@
 """Constants for the NPO Radio 2 Top 2000 integration."""
-from datetime import timedelta
-
 DOMAIN = "npo_top2000"
 
 # Configuration
 CONF_UPCOMING_COUNT = "upcoming_count"
-CONF_UPDATE_INTERVAL = "update_interval"
 CONF_ENABLE_NOTIFICATIONS = "enable_notifications"  # Version 0.3.6 and older
 CONF_NOTIFICATION_TARGETS = "notification_targets"  # List of notify services
 CONF_NOTIFY_CURRENT_SONG = "notify_current_song"
@@ -17,15 +14,12 @@ SUBENTRY_NOTIFICATION = "notification"
 
 # Defaults
 DEFAULT_UPCOMING_COUNT = 10
-DEFAULT_UPDATE_INTERVAL = 30  # seconds
 
 MAX_NOTIFY_AHEAD = 10
 PERSISTENT_NOTIFICATION = "persistent_notification"
 
 # Update intervals
-MIN_UPDATE_INTERVAL = 15  # seconds
-MAX_UPDATE_INTERVAL = 120  # seconds
-SCAN_INTERVAL = timedelta(seconds=DEFAULT_UPDATE_INTERVAL)
+DEFAULT_UPDATE_INTERVAL = 30  # seconds, when the end of the song is unknown
 SONG_END_MARGIN = 120  # seconds a song stays visible after its end
 CHANGE_UPDATE_INTERVAL = 10  # seconds, used around the end of a song
 CHANGE_BEFORE_END = 25  # seconds before the end of a song the next one can start

@@ -5,8 +5,7 @@
         "title": "NPO Radio 2 Top 2000",
         "description": "Configureer je NPO Radio 2 Top 2000 integratie",
         "data": {
-          "upcoming_count": "Aantal komende nummers om te tonen",
-          "update_interval": "Update interval (seconden)"
+          "upcoming_count": "Aantal komende nummers om te tonen"
         }
       }
     }

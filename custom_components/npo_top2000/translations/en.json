@@ -5,8 +5,7 @@
         "title": "NPO Radio 2 Top 2000",
         "description": "Configure your NPO Radio 2 Top 2000 integration",
         "data": {
-          "upcoming_count": "Number of upcoming songs to show",
-          "update_interval": "Update interval (seconds)"
+          "upcoming_count": "Number of upcoming songs to show"
         }
       }
     }
