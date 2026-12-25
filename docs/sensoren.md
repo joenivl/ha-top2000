@@ -42,10 +42,10 @@ De sensor is alleen niet beschikbaar als NPO Radio 2 niet te bereiken is.
 
 ## `sensor.npo_top_2000_upcoming_songs`
 
-Status: het aantal komende nummers, bijvoorbeeld `10`
+Status: het aantal komende nummers. Dat is `20`, en aan het einde van de lijst minder
 
 ```yaml
-count: 10
+count: 11
 current_position: 12
 songs:
   - position: 11

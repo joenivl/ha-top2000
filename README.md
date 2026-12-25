@@ -22,7 +22,7 @@
 ## Wat kan het?
 
 - **Nu op de radio**: positie, artiest, titel, jaartal, hoes en fun facts
-- **Hierna**: de komende 10 of 20 nummers
+- **Hierna**: de komende 20 nummers
 - **Historie en trend**: de posities uit eerdere edities, en of een nummer stijgt, daalt, nieuw is of terug is van weggeweest
 - **Meldingen**: een seintje als jouw artiest of nummer draait of bijna komt, per apparaat in te stellen
 - **Eigen dashboardkaart**: groot of klein, in de stijl van je eigen thema
@@ -46,7 +46,7 @@ Kopieer de map `custom_components/npo_top2000` naar `<config>/custom_components/
 
 </details>
 
-Bij het toevoegen kies je het aantal komende nummers (10 of 20) en hoe vaak hij ververst als er geen nummer draait (15 tot 120 seconden). Later wijzigen? Verwijder de integratie en voeg hem opnieuw toe. Je meldingen moet je dan ook opnieuw toevoegen.
+Verder hoef je niets in te stellen. Hoeveel komende nummers je ziet, kies je op de kaart.
 
 ## Dashboardkaart
 

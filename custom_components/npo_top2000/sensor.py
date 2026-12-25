@@ -24,9 +24,8 @@ from .const import (
     ATTR_SONGS,
     ATTR_COUNT,
     ATTR_CURRENT_POSITION,
-    CONF_UPCOMING_COUNT,
     CURRENT_EDITION,
-    DEFAULT_UPCOMING_COUNT,
+    UPCOMING_COUNT,
 )
 from .coordinator import Top2000DataUpdateCoordinator, is_broadcast_period
 
@@ -59,11 +58,10 @@ async def async_setup_entry(
 ) -> None:
     """Set up Top 2000 sensors from a config entry."""
     coordinator: Top2000DataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
-    upcoming_count = entry.data.get(CONF_UPCOMING_COUNT, DEFAULT_UPCOMING_COUNT)
 
     sensors = [
         CurrentSongSensor(coordinator, entry),
-        UpcomingSongsSensor(coordinator, entry, upcoming_count),
+        UpcomingSongsSensor(coordinator, entry),
     ]
 
     async_add_entities(sensors)
@@ -140,14 +138,12 @@ class UpcomingSongsSensor(CoordinatorEntity, SensorEntity):
         self,
         coordinator: Top2000DataUpdateCoordinator,
         entry: ConfigEntry,
-        upcoming_count: int = DEFAULT_UPCOMING_COUNT,
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator)
         self._attr_name = "NPO Top 2000 Upcoming Songs"
         self._attr_unique_id = f"{entry.entry_id}_{SENSOR_UPCOMING_SONGS}"
         self._attr_icon = "mdi:playlist-music"
-        self._upcoming_count = upcoming_count
         self._upcoming_songs: list[dict] = []
 
     @property
@@ -184,7 +180,7 @@ class UpcomingSongsSensor(CoordinatorEntity, SensorEntity):
 
     async def _async_update_upcoming(self) -> None:
         """Update upcoming songs list."""
-        upcoming = await self.coordinator.async_get_upcoming_songs(self._upcoming_count)
+        upcoming = await self.coordinator.async_get_upcoming_songs(UPCOMING_COUNT)
 
         # Format upcoming songs for attributes
         self._upcoming_songs = []

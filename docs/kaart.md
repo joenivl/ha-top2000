@@ -38,4 +38,4 @@ show_facts: true       # fun facts, wisselen om de 12 seconden
 top2000_colors: false  # true voor de kleuren van het logo
 ```
 
-De kaart vindt je sensoren zelf. Wil je ze toch kiezen, gebruik dan `entity` en `upcoming_entity`. Er worden nooit meer nummers getoond dan je bij de integratie hebt ingesteld (10 of 20).
+De kaart vindt je sensoren zelf. Wil je ze toch kiezen, gebruik dan `entity` en `upcoming_entity`.

@@ -22,7 +22,7 @@ Gemiddeld binnen zo'n 10 seconden nadat NPO het doorgeeft. NPO stuurt mee wannee
 
 - Rond het einde van een nummer: elke 10 seconden
 - Tijdens een nummer: hooguit elke 90 seconden
-- Tijdens nieuws en reclame: jouw ingestelde interval, standaard 30 seconden
+- Tijdens nieuws en reclame: elke 30 seconden
 - Buiten de uitzending: nooit
 
 ## Waarom hebben sommige nummers minder historie?
