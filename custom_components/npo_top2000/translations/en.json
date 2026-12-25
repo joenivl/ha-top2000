@@ -6,44 +6,39 @@
         "description": "Configure your NPO Radio 2 Top 2000 integration",
         "data": {
           "upcoming_count": "Number of upcoming songs to show",
-          "update_interval": "Update interval (seconds)",
-          "enable_notifications": "Enable notifications"
+          "update_interval": "Update interval (seconds)"
         }
       }
     }
   },
   "options": {
     "step": {
-      "menu": {
-        "title": "Notification Rules",
-        "menu_options": {
-          "notification_settings": "Notification settings",
-          "add_rule": "Add notification rule",
-          "list_rules": "Manage existing rules"
-        }
-      },
-      "notification_settings": {
-        "title": "Notification Settings",
-        "description": "{info}",
+      "init": {
+        "title": "Notifications",
+        "description": "Choose the artists and songs you want to be notified about. Notifications are only sent during the Top 2000.",
         "data": {
-          "notification_targets": "Notification targets (comma-separated)",
-          "notify_current_song": "Notify for current song",
-          "notify_upcoming_song": "Notify for upcoming songs",
-          "upcoming_notify_positions": "Upcoming positions to check (comma-separated)"
+          "artists": "Artists",
+          "songs": "Songs",
+          "notification_targets": "Send to",
+          "notify_current_song": "Notify when the song starts",
+          "notify_ahead": "How many songs in advance",
+          "send_test": "Send a test notification now"
+        },
+        "data_description": {
+          "artists": "Search the list or type a part of the name.",
+          "songs": "Search the list or type a part of the title.",
+          "notification_targets": "Choose \"Home Assistant\" for a notification in Home Assistant itself.",
+          "notify_ahead": "Choose 0 for no notification in advance.",
+          "send_test": "You get it as soon as you click Submit."
         }
-      },
-      "add_rule": {
-        "title": "Add Notification Rule",
-        "description": "Get notified when a specific artist or song is playing. {example}",
-        "data": {
-          "rule_type": "Rule type",
-          "pattern": "Search pattern"
-        }
-      },
-      "list_rules": {
-        "title": "Manage Notification Rules",
-        "description": "{rules_info}"
       }
+    },
+    "error": {
+      "no_targets": "Choose at least one place for your notifications.",
+      "test_failed": "The test notification failed for: {failed}. Nothing has been saved yet. Choose something else or turn off the test notification."
+    },
+    "abort": {
+      "not_loaded": "The integration is not running. Please try again in a moment."
     }
   },
   "entity": {

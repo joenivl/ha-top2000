@@ -46,7 +46,7 @@ Kopieer de map `custom_components/npo_top2000` naar `<config>/custom_components/
 
 </details>
 
-Bij het toevoegen kies je het aantal komende nummers (10 of 20), hoe vaak hij ververst als er geen nummer draait (15 tot 120 seconden) en of je meldingen wilt. Later wijzigen? Verwijder de integratie en voeg hem opnieuw toe; je meldingsregels blijven bewaard.
+Bij het toevoegen kies je het aantal komende nummers (10 of 20) en hoe vaak hij ververst als er geen nummer draait (15 tot 120 seconden). Later wijzigen? Verwijder de integratie en voeg hem opnieuw toe; je instellingen voor meldingen blijven bewaard.
 
 ## Dashboardkaart
 
@@ -59,7 +59,7 @@ Kies op je dashboard **Kaart toevoegen**, open het tabblad **Per kaart** en zoek
 ## Meer uitleg
 
 - [Dashboardkaart](https://github.com/joenivl/ha-top2000/blob/main/docs/kaart.md): weergaves, kleuren en instellingen
-- [Meldingen](https://github.com/joenivl/ha-top2000/blob/main/docs/meldingen.md): regels en doelen instellen
+- [Meldingen](https://github.com/joenivl/ha-top2000/blob/main/docs/meldingen.md): kiezen waarvan je een melding krijgt
 - [Sensoren](https://github.com/joenivl/ha-top2000/blob/main/docs/sensoren.md): alle gegevens, met een voorbeeld van een automatisering
 - [Veelgestelde vragen](https://github.com/joenivl/ha-top2000/blob/main/docs/vragen.md): ook over reclame en hoe het werkt
 

@@ -9,17 +9,18 @@ CONF_UPDATE_INTERVAL = "update_interval"
 CONF_ENABLE_NOTIFICATIONS = "enable_notifications"
 CONF_NOTIFICATION_TARGETS = "notification_targets"  # List of notify services
 CONF_NOTIFY_CURRENT_SONG = "notify_current_song"
-CONF_NOTIFY_UPCOMING_SONG = "notify_upcoming_song"
-CONF_UPCOMING_NOTIFY_POSITIONS = "upcoming_notify_positions"  # Which positions to notify (e.g., [1, 2, 3])
+CONF_NOTIFY_AHEAD = "notify_ahead"  # How many songs in advance, 0 for never
+CONF_ARTISTS = "artists"
+CONF_SONGS = "songs"
+CONF_SEND_TEST = "send_test"
 
 # Defaults
 DEFAULT_UPCOMING_COUNT = 10
 DEFAULT_UPDATE_INTERVAL = 30  # seconds
 DEFAULT_ENABLE_NOTIFICATIONS = True
-DEFAULT_NOTIFICATION_TARGETS = ["persistent_notification"]  # Default to persistent notification
-DEFAULT_NOTIFY_CURRENT_SONG = True
-DEFAULT_NOTIFY_UPCOMING_SONG = False
-DEFAULT_UPCOMING_NOTIFY_POSITIONS = [1, 2, 3]  # Notify for next 3 upcoming songs
+
+MAX_NOTIFY_AHEAD = 10
+PERSISTENT_NOTIFICATION = "persistent_notification"
 
 # Update intervals
 MIN_UPDATE_INTERVAL = 15  # seconds
@@ -75,7 +76,7 @@ NOTIFICATION_ID = "npo_top2000_notification"
 # Notification rule types
 RULE_TYPE_ARTIST = "artist"
 RULE_TYPE_TITLE = "title"
-RULE_TYPE_POSITION_RANGE = "position_range"
+RULE_TYPE_SONG = "song"  # "artist - title" of one song
 
 # Fuzzy matching
 TITLE_MATCH_THRESHOLD = 88  # 0-100, higher = stricter matching

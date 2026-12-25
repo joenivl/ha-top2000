@@ -18,6 +18,9 @@ from .const import (
     CURRENT_EDITION,
     DATABASE_VERSION,
     EDITION_SIZE,
+    RULE_TYPE_ARTIST,
+    RULE_TYPE_SONG,
+    RULE_TYPE_TITLE,
     TITLE_MATCH_THRESHOLD,
 )
 
@@ -120,6 +123,40 @@ def _main_title(title: str) -> str:
     return _simplify(re.sub(r"\s*[(\[].*?[)\]]", "", title).strip() or title)
 
 
+# What stands between the names of artists: "Queen & David Bowie"
+ARTIST_SEPARATOR = re.compile(r"\s*[,&+/;]\s*|\s+(?:and|en|met|with|vs|ft|feat|featuring)\.?\s+", re.I)
+
+
+def _credits(artist: str) -> str:
+    """Return the separate names of an artist, like "|queen|david bowie|"."""
+    names = [_simplify(name) for name in ARTIST_SEPARATOR.split(artist) if name.strip()]
+    return f"|{'|'.join(names)}|"
+
+
+def song_label(song: dict) -> str:
+    """Return the text that stands for one song in a notification rule."""
+    return f"{song['artist']} - {song['title']}"
+
+
+def rule_matches(rule: dict, song: dict, known_artists: set[str]) -> bool:
+    """
+    Check if a notification rule is about this song.
+
+    An artist from the list has to be named in full, so "Queen" is not "Queens Of
+    The Stone Age". Any other text can be a part of the name or the title.
+    """
+    pattern = rule["match_pattern"]
+    if rule["rule_type"] == RULE_TYPE_SONG:
+        return _simplify(pattern) == _simplify(song_label(song))
+    if rule["rule_type"] == RULE_TYPE_TITLE:
+        return _simplify(pattern) in _simplify(song["title"])
+    if rule["rule_type"] == RULE_TYPE_ARTIST:
+        if _simplify(pattern) in known_artists:
+            return _credits(pattern) in _credits(song["artist"])
+        return _simplify(pattern) in _simplify(song["artist"])
+    return False
+
+
 def match_score(artist: str, title: str, song_artist: str, song_title: str) -> float:
     """
     Compare a track with a song. Returns 0 if it is a different song.
@@ -197,6 +234,7 @@ class DatabaseManager:
     def __init__(self, db_path: Path):
         """Initialize database manager."""
         self.db_path = db_path
+        self._song_names: Optional[list[dict]] = None
         self._conn: Optional[aiosqlite.Connection] = None
 
     async def initialize(self) -> None:
@@ -484,23 +522,39 @@ class DatabaseManager:
                     "npo_metadata": row[3],
                 }
 
-    async def add_notification_rule(
-        self,
-        rule_type: str,
-        match_pattern: str,
-        enabled: bool = True,
-    ) -> int:
-        """Add a notification rule."""
+    async def get_song_names(self) -> list[dict]:
+        """Get the artist and title of all songs in the current edition."""
+        if self._song_names is None:
+            async with aiosqlite.connect(self.db_path) as db:
+                async with db.execute(
+                    "SELECT artist, title FROM songs WHERE position <= ?", (EDITION_SIZE,)
+                ) as cursor:
+                    self._song_names = [
+                        {"artist": row[0], "title": row[1]} async for row in cursor
+                    ]
+        return self._song_names
+
+    async def get_artist_names(self) -> dict[str, str]:
+        """Get the artists in the current edition, by their simplified name."""
+        return {_simplify(song["artist"]): song["artist"] for song in await self.get_song_names()}
+
+    async def replace_notification_rules(self, rules: list[tuple[str, str]]) -> None:
+        """Replace all notification rules by these types and patterns."""
         async with aiosqlite.connect(self.db_path) as db:
-            cursor = await db.execute(
-                """
-                INSERT INTO notification_rules (rule_type, match_pattern, enabled)
-                VALUES (?, ?, ?)
-                """,
-                (rule_type, match_pattern, enabled),
+            await db.execute("DELETE FROM notification_rules")
+            await db.executemany(
+                "INSERT INTO notification_rules (rule_type, match_pattern, enabled) VALUES (?, ?, 1)",
+                rules,
             )
             await db.commit()
-            return cursor.lastrowid
+
+    async def matches_notification_rules(self, song: dict) -> bool:
+        """Check if there is a notification rule about this song."""
+        rules = await self.get_notification_rules()
+        if not rules:
+            return False
+        artists = set(await self.get_artist_names())
+        return any(rule_matches(rule, song, artists) for rule in rules)
 
     async def get_notification_rules(self, enabled_only: bool = True) -> list[dict]:
         """Get all notification rules."""
@@ -522,15 +576,6 @@ class DatabaseManager:
                     })
 
                 return rules
-
-    async def delete_notification_rule(self, rule_id: int) -> None:
-        """Delete a notification rule."""
-        async with aiosqlite.connect(self.db_path) as db:
-            await db.execute(
-                "DELETE FROM notification_rules WHERE id = ?",
-                (rule_id,),
-            )
-            await db.commit()
 
     @staticmethod
     async def _read_position_history(

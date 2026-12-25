@@ -1,5 +1,5 @@
 """Config flow for NPO Radio 2 Top 2000 integration."""
-import logging
+from collections.abc import Iterable
 from typing import Any
 
 import voluptuous as vol
@@ -7,22 +7,41 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
+from homeassistant.helpers.selector import (
+    BooleanSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
 
 from .const import (
     DOMAIN,
     CONF_UPCOMING_COUNT,
     CONF_UPDATE_INTERVAL,
     CONF_ENABLE_NOTIFICATIONS,
+    CONF_ARTISTS,
+    CONF_NOTIFICATION_TARGETS,
+    CONF_NOTIFY_AHEAD,
+    CONF_NOTIFY_CURRENT_SONG,
+    CONF_SEND_TEST,
+    CONF_SONGS,
     DEFAULT_UPCOMING_COUNT,
     DEFAULT_UPDATE_INTERVAL,
     DEFAULT_ENABLE_NOTIFICATIONS,
     MIN_UPDATE_INTERVAL,
+    MAX_NOTIFY_AHEAD,
     MAX_UPDATE_INTERVAL,
+    PERSISTENT_NOTIFICATION,
     RULE_TYPE_ARTIST,
+    RULE_TYPE_SONG,
     RULE_TYPE_TITLE,
 )
-
-_LOGGER = logging.getLogger(__name__)
+from .database import DatabaseManager, song_label
+from .notifications import async_send_test, get_targets
 
 
 class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -55,10 +74,6 @@ class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Coerce(int),
                     vol.Range(min=MIN_UPDATE_INTERVAL, max=MAX_UPDATE_INTERVAL),
                 ),
-                vol.Optional(
-                    CONF_ENABLE_NOTIFICATIONS,
-                    default=DEFAULT_ENABLE_NOTIFICATIONS,
-                ): bool,
             }
         )
 
@@ -77,185 +92,144 @@ class Top2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class Top2000OptionsFlow(config_entries.OptionsFlow):
-    """Handle options flow for NPO Top 2000."""
+    """Handle the notification settings, all on one screen."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Manage notification rules."""
-        return await self.async_step_menu()
+        """Show and save the notification settings."""
+        if self.config_entry.state is not config_entries.ConfigEntryState.LOADED:
+            return self.async_abort(reason="not_loaded")
 
-    async def async_step_menu(
-        self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        """Show the menu for notification rules."""
-        return self.async_show_menu(
-            step_id="menu",
-            menu_options=["notification_settings", "add_rule", "list_rules"],
-        )
-
-    async def async_step_notification_settings(
-        self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        """Configure notification settings."""
         db_manager = self.hass.data[DOMAIN][self.config_entry.entry_id]["db_manager"]
+        artists = await db_manager.get_artist_names()
+        songs = sorted({song_label(song) for song in await db_manager.get_song_names()})
+        errors: dict[str, str] = {}
+        placeholders = {"failed": ""}
+        targets = get_targets(self.hass)
 
-        if user_input is not None:
-            # Get all available notify services
-            notify_services = user_input.get("notification_targets", "").split(",")
-            notify_services = [s.strip() for s in notify_services if s.strip()]
+        if user_input is None:
+            values = await self._async_current_values(db_manager, artists)
+        else:
+            values = user_input
+            chosen = values.get(CONF_NOTIFICATION_TARGETS, [])
+            if not chosen:
+                errors[CONF_NOTIFICATION_TARGETS] = "no_targets"
+            elif values.get(CONF_SEND_TEST) and (
+                failed := await async_send_test(self.hass, chosen)
+            ):
+                errors["base"] = "test_failed"
+                placeholders["failed"] = ", ".join(targets.get(name, name) for name in failed)
+            else:
+                await self._async_save(db_manager, values, set(songs))
+                return self.async_create_entry(title="", data={})
 
-            if not notify_services:
-                notify_services = ["persistent_notification"]
+        # Keep a phone that is saved but not available right now
+        options = [
+            SelectOptionDict(value=value, label=label) for value, label in targets.items()
+        ] + [
+            SelectOptionDict(value=value, label=value)
+            for value in values.get(CONF_NOTIFICATION_TARGETS, [])
+            if value not in targets and value != PERSISTENT_NOTIFICATION
+        ]
+        options.append(SelectOptionDict(value=PERSISTENT_NOTIFICATION, label="Home Assistant"))
 
-            # Get upcoming positions
-            upcoming_pos_str = user_input.get("upcoming_notify_positions", "1,2,3")
-            try:
-                upcoming_positions = [int(p.strip()) for p in upcoming_pos_str.split(",") if p.strip()]
-            except ValueError:
-                upcoming_positions = [1, 2, 3]
-
-            # Update database
-            await db_manager.update_notification_settings(
-                notification_targets=notify_services,
-                notify_current_song=user_input.get("notify_current_song", True),
-                notify_upcoming_song=user_input.get("notify_upcoming_song", False),
-                upcoming_notify_positions=upcoming_positions,
-            )
-
-            _LOGGER.info("Updated notification settings: targets=%s", notify_services)
-
-            return self.async_create_entry(title="", data={})
-
-        # Get current settings
-        current_settings = await db_manager.get_notification_settings()
-
-        # Show form
-        data_schema = vol.Schema(
+        schema = vol.Schema(
             {
-                vol.Optional(
-                    "notification_targets",
-                    default=",".join(current_settings.get("notification_targets", ["persistent_notification"])),
-                ): str,
-                vol.Optional(
-                    "notify_current_song",
-                    default=current_settings.get("notify_current_song", True),
-                ): bool,
-                vol.Optional(
-                    "notify_upcoming_song",
-                    default=current_settings.get("notify_upcoming_song", False),
-                ): bool,
-                vol.Optional(
-                    "upcoming_notify_positions",
-                    default=",".join(map(str, current_settings.get("upcoming_notify_positions", [1, 2, 3]))),
-                ): str,
+                vol.Optional(CONF_ARTISTS): _search_list(sorted(artists.values(), key=str.lower)),
+                vol.Optional(CONF_SONGS): _search_list(songs),
+                vol.Optional(CONF_NOTIFICATION_TARGETS): SelectSelector(
+                    SelectSelectorConfig(
+                        options=options, multiple=True, mode=SelectSelectorMode.DROPDOWN
+                    )
+                ),
+                vol.Required(CONF_NOTIFY_CURRENT_SONG): BooleanSelector(),
+                vol.Required(CONF_NOTIFY_AHEAD): NumberSelector(
+                    NumberSelectorConfig(
+                        min=0, max=MAX_NOTIFY_AHEAD, step=1, mode=NumberSelectorMode.SLIDER
+                    )
+                ),
+                vol.Required(CONF_SEND_TEST): BooleanSelector(),
             }
         )
 
         return self.async_show_form(
-            step_id="notification_settings",
-            data_schema=data_schema,
-            description_placeholders={
-                "info": (
-                    "Configure notification behavior:\n\n"
-                    "• Notification targets: Comma-separated list of notify services (e.g., 'notify.mobile_app_iphone,persistent_notification')\n"
-                    "• Notify current song: Send notifications for songs matching rules when they're playing NOW\n"
-                    "• Notify upcoming song: Send notifications for songs matching rules that are COMING UP\n"
-                    "• Upcoming positions: Which upcoming positions to check (e.g., '1,2,3' for next 3 songs)"
-                )
-            },
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(schema, values),
+            errors=errors,
+            description_placeholders=placeholders,
         )
 
-    async def async_step_add_rule(
-        self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        """Add a new notification rule."""
-        if user_input is not None:
-            # Get database manager
-            db_manager = self.hass.data[DOMAIN][self.config_entry.entry_id]["db_manager"]
+    async def _async_current_values(
+        self, db_manager: DatabaseManager, artists: dict[str, str]
+    ) -> dict[str, Any]:
+        """Return the saved settings as values for the form."""
+        settings = await db_manager.get_notification_settings()
+        rules = await db_manager.get_notification_rules()
+        names = {name.lower(): name for name in artists.values()}
+        ahead = max(settings["upcoming_notify_positions"], default=0)
 
-            # Add rule to database
-            await db_manager.add_notification_rule(
-                rule_type=user_input["rule_type"],
-                match_pattern=user_input["pattern"],
-                enabled=True,
-            )
-
-            _LOGGER.info(
-                "Added notification rule: %s = '%s'",
-                user_input["rule_type"],
-                user_input["pattern"],
-            )
-
-            return self.async_create_entry(title="", data={})
-
-        # Show form to add rule
-        data_schema = vol.Schema(
-            {
-                vol.Required("rule_type"): vol.In({
-                    RULE_TYPE_ARTIST: "Artist",
-                    RULE_TYPE_TITLE: "Title",
-                }),
-                vol.Required("pattern"): str,
-            }
-        )
-
-        return self.async_show_form(
-            step_id="add_rule",
-            data_schema=data_schema,
-            description_placeholders={
-                "example": "Example: 'Queen' for artist or 'Bohemian Rhapsody' for title"
-            },
-        )
-
-    async def async_step_list_rules(
-        self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        """List and manage existing notification rules."""
-        # Get database manager
-        db_manager = self.hass.data[DOMAIN][self.config_entry.entry_id]["db_manager"]
-
-        if user_input is not None:
-            # Delete selected rule
-            if "delete_rule_id" in user_input:
-                await db_manager.delete_notification_rule(user_input["delete_rule_id"])
-                _LOGGER.info("Deleted notification rule %d", user_input["delete_rule_id"])
-
-            return self.async_create_entry(title="", data={})
-
-        # Get all rules
-        rules = await db_manager.get_notification_rules(enabled_only=False)
-
-        if not rules:
-            return self.async_show_form(
-                step_id="list_rules",
-                description_placeholders={
-                    "rules_info": "No notification rules configured yet. Add one from the menu!"
-                },
-            )
-
-        # Create description with all rules
-        rules_text = "\n".join([
-            f"• {rule['rule_type'].capitalize()}: '{rule['match_pattern']}' (ID: {rule['id']})"
-            for rule in rules
-        ])
-
-        # Create schema to select rule to delete
-        rule_choices = {
-            rule["id"]: f"{rule['rule_type'].capitalize()}: {rule['match_pattern']}"
-            for rule in rules
+        return {
+            CONF_ARTISTS: _unique(
+                names.get(rule["match_pattern"].lower(), rule["match_pattern"])
+                for rule in rules
+                if rule["rule_type"] == RULE_TYPE_ARTIST
+            ),
+            CONF_SONGS: _unique(
+                rule["match_pattern"]
+                for rule in rules
+                if rule["rule_type"] in (RULE_TYPE_TITLE, RULE_TYPE_SONG)
+            ),
+            CONF_NOTIFICATION_TARGETS: _unique(
+                name if "." in name or name == PERSISTENT_NOTIFICATION else f"notify.{name}"
+                for name in settings["notification_targets"]
+            ),
+            CONF_NOTIFY_CURRENT_SONG: settings["notify_current_song"],
+            CONF_NOTIFY_AHEAD: min(ahead, MAX_NOTIFY_AHEAD)
+            if settings["notify_upcoming_song"]
+            else 0,
+            CONF_SEND_TEST: False,
         }
 
-        data_schema = vol.Schema(
-            {
-                vol.Optional("delete_rule_id"): vol.In(rule_choices),
-            }
+    async def _async_save(
+        self, db_manager: DatabaseManager, values: dict[str, Any], songs: set[str]
+    ) -> None:
+        """Save the values of the form."""
+        ahead = int(values[CONF_NOTIFY_AHEAD])
+        await db_manager.replace_notification_rules(
+            [(RULE_TYPE_ARTIST, text) for text in _unique(values.get(CONF_ARTISTS, []))]
+            + [
+                (RULE_TYPE_SONG if text in songs else RULE_TYPE_TITLE, text)
+                for text in _unique(values.get(CONF_SONGS, []))
+            ]
+        )
+        await db_manager.update_notification_settings(
+            notification_targets=values[CONF_NOTIFICATION_TARGETS],
+            notify_current_song=values[CONF_NOTIFY_CURRENT_SONG],
+            notify_upcoming_song=ahead > 0,
+            upcoming_notify_positions=list(range(1, ahead + 1)),
         )
 
-        return self.async_show_form(
-            step_id="list_rules",
-            data_schema=data_schema,
-            description_placeholders={
-                "rules_info": f"Current notification rules:\n{rules_text}\n\nSelect a rule to delete (optional):"
-            },
+        # Older versions could turn off all notifications when adding the integration
+        if not self.config_entry.data.get(CONF_ENABLE_NOTIFICATIONS, DEFAULT_ENABLE_NOTIFICATIONS):
+            self.hass.config_entries.async_update_entry(
+                self.config_entry,
+                data={**self.config_entry.data, CONF_ENABLE_NOTIFICATIONS: True},
+            )
+
+
+def _search_list(options: list[str]) -> SelectSelector:
+    """Return a list to choose from, which also accepts other text."""
+    return SelectSelector(
+        SelectSelectorConfig(
+            options=options,
+            multiple=True,
+            custom_value=True,
+            mode=SelectSelectorMode.DROPDOWN,
         )
+    )
+
+
+def _unique(texts: Iterable[str]) -> list[str]:
+    """Return the texts without spaces around them, empty ones and doubles."""
+    return list(dict.fromkeys(text.strip() for text in texts if text.strip()))
