@@ -16,7 +16,7 @@ Per nummer hooguit drie: één of twee over het nummer zelf en één over de lij
 2. Vraag Wikipedia-pagina's gebundeld op en wacht zo lang als `retry-after` aangeeft.
 3. Schrijf elk weetje zelf, neem geen zinnen over. Houd het onder de 180 tekens en gebruik geen naam zonder uitleg als niet iedereen die kent.
 4. Het moet kloppen. Spreken bronnen elkaar tegen of twijfel je, laat het dan weg. In de teksten van NPO zitten ook fouten.
-5. Geen bron? Dan krijgt het nummer alleen weetjes over de lijst.
+5. Elk nummer krijgt minstens één weetje over zichzelf. Niets gevonden? Zoek dan verder: Nederlandse titels staan op Wikipedia met alleen de eerste letter als hoofdletter ("Lichtje branden"), soms met de artiest erachter, en anders helpt een gewone zoekopdracht (interviews, nieuws, de site van de artiest).
 
 ### Nieuwe lijst of nieuwe weetjes
 
