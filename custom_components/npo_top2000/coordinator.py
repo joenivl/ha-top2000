@@ -12,8 +12,9 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .const import (
-    CONF_ENABLE_NOTIFICATIONS,
-    DEFAULT_ENABLE_NOTIFICATIONS,
+    CONF_NOTIFICATION_TARGETS,
+    CONF_NOTIFY_AHEAD,
+    CONF_NOTIFY_CURRENT_SONG,
     DOMAIN,
     DEFAULT_UPDATE_INTERVAL,
     IDLE_UPDATE_INTERVAL,
@@ -22,6 +23,7 @@ from .const import (
     CHANGE_UPDATE_INTERVAL,
     PLAYING_UPDATE_INTERVAL,
     SONG_END_MARGIN,
+    SUBENTRY_NOTIFICATION,
 )
 from .database import DatabaseManager
 from .notifications import async_send_song
@@ -103,8 +105,8 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
 
         self._broadcast_interval = timedelta(seconds=update_interval)
 
-        # Songs that already had a message that they are coming up
-        self._announced_songs: set[int] = set()
+        # Song and target of every message that a song is coming up
+        self._announced: set[tuple[int, str]] = set()
 
         super().__init__(
             hass,
@@ -196,10 +198,7 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                 )
 
                 # Step 5: Check notification rules and send notifications
-                if self.config_entry.data.get(
-                    CONF_ENABLE_NOTIFICATIONS, DEFAULT_ENABLE_NOTIFICATIONS
-                ):
-                    await self._async_send_notifications(song_match)
+                await self._async_send_notifications(song_match)
 
             # Return coordinated data
             return {
@@ -254,24 +253,35 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
         return upcoming
 
     async def _async_send_notifications(self, song: dict) -> None:
-        """Send messages if this song, or one that is coming up, has a rule."""
-        settings = await self.db_manager.get_notification_settings()
-        targets = settings["notification_targets"]
-
-        if settings["notify_current_song"] and await self.db_manager.matches_notification_rules(song):
-            await async_send_song(self.hass, targets, song)
-
-        if not settings["notify_upcoming_song"]:
+        """Send messages about this song and the ones that are coming up."""
+        notifications = [
+            subentry.data
+            for subentry in self.config_entry.subentries.values()
+            if subentry.subentry_type == SUBENTRY_NOTIFICATION
+        ]
+        if not notifications:
             return
 
+        # A target gets one message, also when more notifications are about the song
+        targets = {
+            target
+            for notification in await self.db_manager.find_notifications(song, notifications)
+            if notification[CONF_NOTIFY_CURRENT_SONG]
+            for target in notification[CONF_NOTIFICATION_TARGETS]
+        }
+        await async_send_song(self.hass, sorted(targets), song)
+
         # The Top 2000 counts down. Every song is announced once.
-        ahead = max(settings["upcoming_notify_positions"], default=0)
-        for position in range(song["position"] - 1, max(song["position"] - ahead, 1) - 1, -1):
-            upcoming = await self.db_manager.get_song_by_position(position)
-            if (
-                upcoming
-                and upcoming["id"] not in self._announced_songs
-                and await self.db_manager.matches_notification_rules(upcoming)
-            ):
-                self._announced_songs.add(upcoming["id"])
-                await async_send_song(self.hass, targets, upcoming, song["position"] - position)
+        for ahead in range(1, max(data[CONF_NOTIFY_AHEAD] for data in notifications) + 1):
+            upcoming = await self.db_manager.get_song_by_position(song["position"] - ahead)
+            if not upcoming:
+                continue
+            targets = {
+                target
+                for notification in await self.db_manager.find_notifications(upcoming, notifications)
+                if notification[CONF_NOTIFY_AHEAD] >= ahead
+                for target in notification[CONF_NOTIFICATION_TARGETS]
+                if (upcoming["id"], target) not in self._announced
+            }
+            self._announced.update((upcoming["id"], target) for target in targets)
+            await async_send_song(self.hass, sorted(targets), upcoming, ahead)

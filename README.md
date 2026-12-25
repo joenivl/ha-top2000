@@ -24,7 +24,7 @@
 - **Nu op de radio**: positie, artiest, titel, jaartal, hoes en fun facts
 - **Hierna**: de komende 10 of 20 nummers
 - **Historie en trend**: de posities uit eerdere edities, en of een nummer stijgt of daalt
-- **Meldingen**: een seintje als jouw artiest of nummer draait of bijna komt
+- **Meldingen**: een seintje als jouw artiest of nummer draait of bijna komt, per apparaat in te stellen
 - **Eigen dashboardkaart**: groot of klein, in de stijl van je eigen thema
 
 De volledige lijst van 2026 zit in de integratie, met 175 handgeschreven weetjes.
@@ -46,7 +46,7 @@ Kopieer de map `custom_components/npo_top2000` naar `<config>/custom_components/
 
 </details>
 
-Bij het toevoegen kies je het aantal komende nummers (10 of 20) en hoe vaak hij ververst als er geen nummer draait (15 tot 120 seconden). Later wijzigen? Verwijder de integratie en voeg hem opnieuw toe; je instellingen voor meldingen blijven bewaard.
+Bij het toevoegen kies je het aantal komende nummers (10 of 20) en hoe vaak hij ververst als er geen nummer draait (15 tot 120 seconden). Later wijzigen? Verwijder de integratie en voeg hem opnieuw toe. Je meldingen moet je dan ook opnieuw toevoegen.
 
 ## Dashboardkaart
 
@@ -56,10 +56,18 @@ Bij het toevoegen kies je het aantal komende nummers (10 of 20) en hoe vaak hij 
 
 Kies op je dashboard **Kaart toevoegen**, open het tabblad **Per kaart** en zoek "NPO Radio 2 Top 2000". Weinig ruimte? Kies dan bij **Weergave** voor "Klein, met pop-up". Buiten de uitzending telt de kaart af naar de volgende Top 2000.
 
+## Meldingen
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/joenivl/ha-top2000/main/assets/notifications.png" alt="Links de lijst met meldingen en een melding in Home Assistant, rechts het scherm waarop je een melding instelt" width="800">
+</p>
+
+Ga naar **Instellingen → Apparaten & diensten → NPO Radio 2 Top 2000** en klik op **Melding toevoegen**. Kies je artiesten en nummers uit de lijst, en naar welke telefoon de melding gaat. Je kunt voor elk apparaat een eigen melding maken en meteen een testmelding sturen.
+
 ## Meer uitleg
 
 - [Dashboardkaart](https://github.com/joenivl/ha-top2000/blob/main/docs/kaart.md): weergaves, kleuren en instellingen
-- [Meldingen](https://github.com/joenivl/ha-top2000/blob/main/docs/meldingen.md): kiezen waarvan je een melding krijgt
+- [Meldingen](https://github.com/joenivl/ha-top2000/blob/main/docs/meldingen.md): alle instellingen voor meldingen
 - [Sensoren](https://github.com/joenivl/ha-top2000/blob/main/docs/sensoren.md): alle gegevens, met een voorbeeld van een automatisering
 - [Veelgestelde vragen](https://github.com/joenivl/ha-top2000/blob/main/docs/vragen.md): ook over reclame en hoe het werkt
 

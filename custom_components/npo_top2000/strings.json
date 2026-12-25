@@ -11,34 +11,68 @@
       }
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Notifications",
-        "description": "Choose the artists and songs you want to be notified about. Notifications are only sent during the Top 2000.",
-        "data": {
-          "artists": "Artists",
-          "songs": "Songs",
-          "notification_targets": "Send to",
-          "notify_current_song": "Notify when the song starts",
-          "notify_ahead": "How many songs in advance",
-          "send_test": "Send a test notification now"
+  "config_subentries": {
+    "notification": {
+      "entry_type": "Notification",
+      "initiate_flow": {
+        "user": "Add notification",
+        "reconfigure": "Change notification"
+      },
+      "step": {
+        "user": {
+          "title": "Add notification",
+          "description": "Choose the artists and songs you want to be notified about. Notifications are only sent during the Top 2000.",
+          "data": {
+            "name": "Name",
+            "artists": "Artists",
+            "songs": "Songs",
+            "notification_targets": "Send to",
+            "notify_current_song": "Notify when the song starts",
+            "notify_ahead": "How many songs in advance",
+            "send_test": "Send a test notification now"
+          },
+          "data_description": {
+            "name": "For example \"My favourites\" or \"Living room\".",
+            "artists": "Search the list or type a part of the name.",
+            "songs": "Search the list or type a part of the title.",
+            "notification_targets": "Choose \"Home Assistant\" for a notification in Home Assistant itself.",
+            "notify_ahead": "Choose 0 for no notification in advance.",
+            "send_test": "You get it as soon as you click Submit."
+          }
         },
-        "data_description": {
-          "artists": "Search the list or type a part of the name.",
-          "songs": "Search the list or type a part of the title.",
-          "notification_targets": "Choose \"Home Assistant\" for a notification in Home Assistant itself.",
-          "notify_ahead": "Choose 0 for no notification in advance.",
-          "send_test": "You get it as soon as you click Submit."
+        "reconfigure": {
+          "title": "Change notification",
+          "description": "Choose the artists and songs you want to be notified about. Notifications are only sent during the Top 2000.",
+          "data": {
+            "name": "Name",
+            "artists": "Artists",
+            "songs": "Songs",
+            "notification_targets": "Send to",
+            "notify_current_song": "Notify when the song starts",
+            "notify_ahead": "How many songs in advance",
+            "send_test": "Send a test notification now"
+          },
+          "data_description": {
+            "name": "For example \"My favourites\" or \"Living room\".",
+            "artists": "Search the list or type a part of the name.",
+            "songs": "Search the list or type a part of the title.",
+            "notification_targets": "Choose \"Home Assistant\" for a notification in Home Assistant itself.",
+            "notify_ahead": "Choose 0 for no notification in advance.",
+            "send_test": "You get it as soon as you click Submit."
+          }
         }
+      },
+      "error": {
+        "no_name": "Enter a name.",
+        "no_music": "Choose at least one artist or song.",
+        "no_moment": "Turn on the notification when the song starts, or choose how many songs in advance.",
+        "no_targets": "Choose at least one place for your notifications.",
+        "test_failed": "The test notification failed for: {failed}. Nothing has been saved yet. Choose something else or turn off the test notification."
+      },
+      "abort": {
+        "not_loaded": "The integration is not running. Please try again in a moment.",
+        "reconfigure_successful": "The notification has been changed."
       }
-    },
-    "error": {
-      "no_targets": "Choose at least one place for your notifications.",
-      "test_failed": "The test notification failed for: {failed}. Nothing has been saved yet. Choose something else or turn off the test notification."
-    },
-    "abort": {
-      "not_loaded": "The integration is not running. Please try again in a moment."
     }
   },
   "entity": {

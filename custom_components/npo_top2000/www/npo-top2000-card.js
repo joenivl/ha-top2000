@@ -144,10 +144,15 @@ const STYLE = `
   .label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 12px; color: var(--secondary-text-color); }
   .label b { font-weight: 600; color: var(--primary-text-color); }
 
-  .chart { position: relative; height: 40px; margin: 0 5px; }
+  .chart { position: relative; height: 44px; margin: 0 5px; touch-action: pan-y; }
   .chart svg { width: 100%; height: 100%; overflow: visible; display: block; }
-  .chart polyline { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-  .dot { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--ha-card-background, var(--card-background-color, #fff)); }
+  .chart path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .dot { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--ha-card-background, var(--card-background-color, #fff)); transition: transform .15s; pointer-events: none; }
+  .dot.now { width: 10px; height: 10px; margin: -5px; }
+  .dot.on { transform: scale(1.6); }
+  .dot.now.on { transform: scale(1.2); }
+  .tip { position: absolute; z-index: 1; margin-top: -12px; padding: 4px 8px; border-radius: 6px; background: var(--primary-text-color); color: var(--ha-card-background, var(--card-background-color, #fff)); font-size: 12px; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .15s; pointer-events: none; }
+  .tip.on { opacity: 1; }
   .years { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--secondary-text-color); }
   .years span:last-child { color: var(--primary-text-color); font-weight: 600; }
 
@@ -288,6 +293,24 @@ const findSensors = (hass) => {
   const upcoming = ids.find((id) => Array.isArray(hass.states[id]?.attributes.songs)) ?? ids.find((id) => id.includes("upcoming"));
   return { current: ids.find((id) => id !== upcoming), upcoming };
 };
+
+/** Return a smooth path through the points that never goes above or below them. */
+function curve(points) {
+  const slopes = points.slice(1).map(([x, y], i) => (y - points[i][1]) / (x - points[i][0]));
+  const tangents = points.map((_, i) => {
+    const [before, after] = [slopes[i - 1], slopes[i]];
+    if (before === undefined || after === undefined) return before ?? after ?? 0;
+    return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
+  });
+  return points
+    .map(([x, y], i) => {
+      if (!i) return `M${x},${y}`;
+      const [fromX, fromY] = points[i - 1];
+      const third = (x - fromX) / 3;
+      return `C${fromX + third},${fromY + tangents[i - 1] * third} ${x - third},${y - tangents[i] * third} ${x},${y}`;
+    })
+    .join(" ");
+}
 
 class NpoTop2000Card extends HTMLElement {
   static getStubConfig() {
@@ -531,23 +554,53 @@ class NpoTop2000Card extends HTMLElement {
     const [best, worst] = [Math.min(...places), Math.max(...places)];
     const first = points[0].year;
     const x = (point) => (year === first ? 100 : ((point.year - first) / (year - first)) * 100);
-    const y = (point) => (worst === best ? 50 : ((point.position - best) / (worst - best)) * 100);
+    // A few places up or down should not look like a big jump
+    const range = Math.max(worst - best, 20);
+    const y = (point) => 50 + ((point.position - (best + worst) / 2) / range) * 100;
 
     const svg = document.createElementNS(SVG, "svg");
     svg.setAttribute("viewBox", "0 0 100 100");
     svg.setAttribute("preserveAspectRatio", "none");
     svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", points.map((point) => `${point.year}: ${point.position}`).join(", "));
-    const line = document.createElementNS(SVG, "polyline");
-    line.setAttribute("points", points.map((point) => `${x(point)},${y(point)}`).join(" "));
+    const line = document.createElementNS(SVG, "path");
+    line.setAttribute("d", curve(points.map((point) => [x(point), y(point)])));
     svg.append(line);
-    const dot = el("div", "dot");
-    dot.style.left = "100%";
-    dot.style.top = `${y(points.at(-1))}%`;
+
+    const dots = points.map((point) => {
+      const dot = el("div", point === points.at(-1) ? "dot now" : "dot");
+      dot.style.left = `${x(point)}%`;
+      dot.style.top = `${y(point)}%`;
+      return dot;
+    });
+    const tip = el("div", "tip");
+    const chart = this._(".chart");
+    const show = (index) => {
+      dots.forEach((dot, other) => dot.classList.toggle("on", other === index));
+      tip.classList.toggle("on", index >= 0);
+      if (index < 0) return;
+      const point = points[index];
+      tip.textContent = `${point.year}: #${point.position}`;
+      tip.style.left = `${x(point)}%`;
+      tip.style.top = `${y(point)}%`;
+      tip.style.transform = `translate(-${x(point)}%, -100%)`;
+    };
+    chart.onpointermove = chart.onpointerdown = (event) => {
+      const box = chart.getBoundingClientRect();
+      const at = ((event.clientX - box.left) / box.width) * 100;
+      const distances = points.map((point) => Math.abs(x(point) - at));
+      show(distances.indexOf(Math.min(...distances)));
+      clearTimeout(this._tipTimer);
+    };
+    chart.onpointerleave = chart.onpointercancel = (event) => {
+      // After a tap there is no pointer left, so give some time to read
+      clearTimeout(this._tipTimer);
+      this._tipTimer = setTimeout(() => show(-1), event.pointerType === "mouse" ? 0 : 2500);
+    };
 
     this._(".history b").textContent = text.history;
     this._(".left").textContent = text.left(song.position - 1);
-    this._(".chart").replaceChildren(svg, dot);
+    chart.replaceChildren(svg, ...dots, tip);
     this._(".years").replaceChildren(
       ...[points[0], points.at(-1)].map((point) => el("span", "", `${point.year}: #${point.position}`))
     );

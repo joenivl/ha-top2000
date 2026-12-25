@@ -11,34 +11,68 @@
       }
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Meldingen",
-        "description": "Kies van welke artiesten en nummers je een melding wilt. Meldingen komen alleen tijdens de Top 2000.",
-        "data": {
-          "artists": "Artiesten",
-          "songs": "Nummers",
-          "notification_targets": "Stuur naar",
-          "notify_current_song": "Melding als het nummer begint",
-          "notify_ahead": "Hoeveel nummers van tevoren",
-          "send_test": "Stuur nu een testmelding"
+  "config_subentries": {
+    "notification": {
+      "entry_type": "Melding",
+      "initiate_flow": {
+        "user": "Melding toevoegen",
+        "reconfigure": "Melding aanpassen"
+      },
+      "step": {
+        "user": {
+          "title": "Melding toevoegen",
+          "description": "Kies van welke artiesten en nummers je een melding wilt. Meldingen komen alleen tijdens de Top 2000.",
+          "data": {
+            "name": "Naam",
+            "artists": "Artiesten",
+            "songs": "Nummers",
+            "notification_targets": "Stuur naar",
+            "notify_current_song": "Melding als het nummer begint",
+            "notify_ahead": "Hoeveel nummers van tevoren",
+            "send_test": "Stuur nu een testmelding"
+          },
+          "data_description": {
+            "name": "Bijvoorbeeld \"Mijn favorieten\" of \"Woonkamer\".",
+            "artists": "Zoek in de lijst of typ zelf een deel van de naam.",
+            "songs": "Zoek in de lijst of typ zelf een deel van de titel.",
+            "notification_targets": "Kies \"Home Assistant\" voor een melding in Home Assistant zelf.",
+            "notify_ahead": "Kies 0 als je vooraf geen melding wilt.",
+            "send_test": "Je krijgt hem zodra je op Verzend klikt."
+          }
         },
-        "data_description": {
-          "artists": "Zoek in de lijst of typ zelf een deel van de naam.",
-          "songs": "Zoek in de lijst of typ zelf een deel van de titel.",
-          "notification_targets": "Kies \"Home Assistant\" voor een melding in Home Assistant zelf.",
-          "notify_ahead": "Kies 0 als je vooraf geen melding wilt.",
-          "send_test": "Je krijgt hem zodra je op Verzend klikt."
+        "reconfigure": {
+          "title": "Melding aanpassen",
+          "description": "Kies van welke artiesten en nummers je een melding wilt. Meldingen komen alleen tijdens de Top 2000.",
+          "data": {
+            "name": "Naam",
+            "artists": "Artiesten",
+            "songs": "Nummers",
+            "notification_targets": "Stuur naar",
+            "notify_current_song": "Melding als het nummer begint",
+            "notify_ahead": "Hoeveel nummers van tevoren",
+            "send_test": "Stuur nu een testmelding"
+          },
+          "data_description": {
+            "name": "Bijvoorbeeld \"Mijn favorieten\" of \"Woonkamer\".",
+            "artists": "Zoek in de lijst of typ zelf een deel van de naam.",
+            "songs": "Zoek in de lijst of typ zelf een deel van de titel.",
+            "notification_targets": "Kies \"Home Assistant\" voor een melding in Home Assistant zelf.",
+            "notify_ahead": "Kies 0 als je vooraf geen melding wilt.",
+            "send_test": "Je krijgt hem zodra je op Verzend klikt."
+          }
         }
+      },
+      "error": {
+        "no_name": "Vul een naam in.",
+        "no_music": "Kies minstens één artiest of nummer.",
+        "no_moment": "Zet de melding aan als het nummer begint, of kies hoeveel nummers van tevoren.",
+        "no_targets": "Kies minstens één plek voor je meldingen.",
+        "test_failed": "De testmelding is niet gelukt voor: {failed}. Er is nog niets opgeslagen. Kies iets anders of zet de testmelding uit."
+      },
+      "abort": {
+        "not_loaded": "De integratie is niet gestart. Probeer het zo nog eens.",
+        "reconfigure_successful": "De melding is aangepast."
       }
-    },
-    "error": {
-      "no_targets": "Kies minstens één plek voor je meldingen.",
-      "test_failed": "De testmelding is niet gelukt voor: {failed}. Er is nog niets opgeslagen. Kies iets anders of zet de testmelding uit."
-    },
-    "abort": {
-      "not_loaded": "De integratie is niet gestart. Probeer het zo nog eens."
     }
   },
   "entity": {

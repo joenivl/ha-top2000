@@ -11,7 +11,7 @@ from .const import PERSISTENT_NOTIFICATION
 _LOGGER = logging.getLogger(__name__)
 
 TITLE = "NPO Radio 2 Top 2000"
-TEST_MESSAGE = "Het werkt! Zo zie je straks een melding als jouw nummer draait."
+TEST_MESSAGE = "Het werkt! Zo zie je een melding als jouw nummer draait."
 
 
 def get_targets(hass: HomeAssistant) -> dict[str, str]:

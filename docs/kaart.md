@@ -33,7 +33,7 @@ Alles is in te stellen op het scherm van de kaart, of in YAML:
 type: custom:npo-top2000-card
 layout: full           # of compact: klein, met een pop-up
 upcoming_count: 3      # aantal komende nummers, 0 tot en met 20
-show_history: true     # posities per jaar
+show_history: true     # posities per jaar, met de plek van elk jaar als je erover gaat of tikt
 show_facts: true       # fun facts, wisselen om de 12 seconden
 top2000_colors: false  # true voor de kleuren van het logo
 ```

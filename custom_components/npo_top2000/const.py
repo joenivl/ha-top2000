@@ -6,18 +6,18 @@ DOMAIN = "npo_top2000"
 # Configuration
 CONF_UPCOMING_COUNT = "upcoming_count"
 CONF_UPDATE_INTERVAL = "update_interval"
-CONF_ENABLE_NOTIFICATIONS = "enable_notifications"
+CONF_ENABLE_NOTIFICATIONS = "enable_notifications"  # Version 0.3.6 and older
 CONF_NOTIFICATION_TARGETS = "notification_targets"  # List of notify services
 CONF_NOTIFY_CURRENT_SONG = "notify_current_song"
 CONF_NOTIFY_AHEAD = "notify_ahead"  # How many songs in advance, 0 for never
 CONF_ARTISTS = "artists"
 CONF_SONGS = "songs"
 CONF_SEND_TEST = "send_test"
+SUBENTRY_NOTIFICATION = "notification"
 
 # Defaults
 DEFAULT_UPCOMING_COUNT = 10
 DEFAULT_UPDATE_INTERVAL = 30  # seconds
-DEFAULT_ENABLE_NOTIFICATIONS = True
 
 MAX_NOTIFY_AHEAD = 10
 PERSISTENT_NOTIFICATION = "persistent_notification"
@@ -76,7 +76,6 @@ NOTIFICATION_ID = "npo_top2000_notification"
 # Notification rule types
 RULE_TYPE_ARTIST = "artist"
 RULE_TYPE_TITLE = "title"
-RULE_TYPE_SONG = "song"  # "artist - title" of one song
 
 # Fuzzy matching
 TITLE_MATCH_THRESHOLD = 88  # 0-100, higher = stricter matching

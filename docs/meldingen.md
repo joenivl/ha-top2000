@@ -2,10 +2,17 @@
 
 # Meldingen
 
-Je krijgt een melding als een artiest of nummer van jouw keuze draait of bijna komt, alleen tijdens de Top 2000. Klik bij de integratie op **Configureren**; alles staat op één scherm.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/joenivl/ha-top2000/main/assets/notifications.png" alt="Links de lijst met meldingen en een melding in Home Assistant, rechts het scherm waarop je een melding instelt" width="800">
+</p>
+
+Je krijgt een melding als een artiest of nummer van jouw keuze draait of bijna komt, alleen tijdens de Top 2000. Klik bij de integratie op **Melding toevoegen**.
+
+Je kunt meer meldingen maken, bijvoorbeeld een voor je eigen telefoon en een voor de tablet in de woonkamer. Past een nummer bij meer meldingen, dan krijgt elk apparaat er toch maar één. Aanpassen of verwijderen doe je bij de melding zelf.
 
 | Instelling | Uitleg |
 |---|---|
+| Naam | Zo herken je de melding in de lijst |
 | Artiesten | Kies uit de lijst. `Queen` geeft ook "Queen & David Bowie", maar niet "Queens Of The Stone Age" |
 | Nummers | Kies uit de lijst |
 | Stuur naar | Je telefoon of een andere plek. Kies *Home Assistant* voor een melding in Home Assistant zelf |
@@ -16,6 +23,8 @@ Je krijgt een melding als een artiest of nummer van jouw keuze draait of bijna k
 Bij artiesten en nummers kun je ook zelf iets typen, zoals `Borsato`. Je krijgt dan een melding bij alles waar dat in voorkomt. Hoofdletters maken niet uit.
 
 Staat je telefoon niet in de lijst? Installeer dan de Home Assistant-app, log in en sta meldingen toe.
+
+Kom je van versie 0.3.6 of ouder? Je regels staan dan samen in één melding: "Mijn favorieten".
 
 ## Voorbeeld
 

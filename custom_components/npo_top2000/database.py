@@ -6,21 +6,21 @@ import re
 import shutil
 import sqlite3
 import unicodedata
+from collections.abc import Mapping
 from contextlib import closing
 from functools import lru_cache
 from pathlib import Path
 from datetime import datetime
-from typing import Optional
+from typing import Any, Optional
 from rapidfuzz import fuzz
 
 from .const import (
     ARTIST_MATCH_THRESHOLD,
+    CONF_ARTISTS,
+    CONF_SONGS,
     CURRENT_EDITION,
     DATABASE_VERSION,
     EDITION_SIZE,
-    RULE_TYPE_ARTIST,
-    RULE_TYPE_SONG,
-    RULE_TYPE_TITLE,
     TITLE_MATCH_THRESHOLD,
 )
 
@@ -134,26 +134,34 @@ def _credits(artist: str) -> str:
 
 
 def song_label(song: dict) -> str:
-    """Return the text that stands for one song in a notification rule."""
+    """Return the text that stands for one song in a notification."""
     return f"{song['artist']} - {song['title']}"
 
 
-def rule_matches(rule: dict, song: dict, known_artists: set[str]) -> bool:
+def notification_matches(
+    notification: Mapping[str, Any], song: dict, known_artists: set[str], known_songs: set[str]
+) -> bool:
     """
-    Check if a notification rule is about this song.
+    Check if a notification is about this song.
 
     An artist from the list has to be named in full, so "Queen" is not "Queens Of
-    The Stone Age". Any other text can be a part of the name or the title.
+    The Stone Age", and a song from the list has to be that song. Any other text
+    can be a part of the name or the title.
     """
-    pattern = rule["match_pattern"]
-    if rule["rule_type"] == RULE_TYPE_SONG:
-        return _simplify(pattern) == _simplify(song_label(song))
-    if rule["rule_type"] == RULE_TYPE_TITLE:
-        return _simplify(pattern) in _simplify(song["title"])
-    if rule["rule_type"] == RULE_TYPE_ARTIST:
-        if _simplify(pattern) in known_artists:
-            return _credits(pattern) in _credits(song["artist"])
-        return _simplify(pattern) in _simplify(song["artist"])
+    for text in notification[CONF_ARTISTS]:
+        if _simplify(text) in known_artists:
+            if _credits(text) in _credits(song["artist"]):
+                return True
+        elif _simplify(text) in _simplify(song["artist"]):
+            return True
+
+    for text in notification[CONF_SONGS]:
+        if text in known_songs:
+            if text == song_label(song):
+                return True
+        elif _simplify(text) in _simplify(song["title"]):
+            return True
+
     return False
 
 
@@ -538,26 +546,26 @@ class DatabaseManager:
         """Get the artists in the current edition, by their simplified name."""
         return {_simplify(song["artist"]): song["artist"] for song in await self.get_song_names()}
 
-    async def replace_notification_rules(self, rules: list[tuple[str, str]]) -> None:
-        """Replace all notification rules by these types and patterns."""
+    async def find_notifications(
+        self, song: dict, notifications: list[Mapping[str, Any]]
+    ) -> list[Mapping[str, Any]]:
+        """Return the notifications that are about this song."""
+        artists = set(await self.get_artist_names())
+        songs = {song_label(known) for known in await self.get_song_names()}
+        return [
+            notification
+            for notification in notifications
+            if notification_matches(notification, song, artists, songs)
+        ]
+
+    async def delete_notification_rules(self) -> None:
+        """Delete the notification rules of version 0.3.6 and older."""
         async with aiosqlite.connect(self.db_path) as db:
             await db.execute("DELETE FROM notification_rules")
-            await db.executemany(
-                "INSERT INTO notification_rules (rule_type, match_pattern, enabled) VALUES (?, ?, 1)",
-                rules,
-            )
             await db.commit()
 
-    async def matches_notification_rules(self, song: dict) -> bool:
-        """Check if there is a notification rule about this song."""
-        rules = await self.get_notification_rules()
-        if not rules:
-            return False
-        artists = set(await self.get_artist_names())
-        return any(rule_matches(rule, song, artists) for rule in rules)
-
     async def get_notification_rules(self, enabled_only: bool = True) -> list[dict]:
-        """Get all notification rules."""
+        """Get the notification rules of version 0.3.6 and older."""
         query = "SELECT id, rule_type, match_pattern, enabled FROM notification_rules"
         if enabled_only:
             query += " WHERE enabled = 1"
@@ -618,7 +626,7 @@ class DatabaseManager:
 
     async def get_notification_settings(self) -> dict:
         """
-        Get notification settings.
+        Get the notification settings of version 0.3.6 and older.
 
         Returns dict with notification_targets, notify_current_song, etc.
         """
@@ -650,65 +658,6 @@ class DatabaseManager:
                     "notify_upcoming_song": bool(row[2]),
                     "upcoming_notify_positions": json.loads(row[3]) if row[3] else [1, 2, 3],
                 }
-
-    async def update_notification_settings(
-        self,
-        notification_targets: list[str] | None = None,
-        notify_current_song: bool | None = None,
-        notify_upcoming_song: bool | None = None,
-        upcoming_notify_positions: list[int] | None = None,
-    ) -> None:
-        """Update notification settings."""
-        import json
-
-        async with aiosqlite.connect(self.db_path) as db:
-            # Build update query dynamically based on provided values
-            updates = []
-            params = []
-
-            if notification_targets is not None:
-                updates.append("notification_targets = ?")
-                params.append(json.dumps(notification_targets))
-
-            if notify_current_song is not None:
-                updates.append("notify_current_song = ?")
-                params.append(int(notify_current_song))
-
-            if notify_upcoming_song is not None:
-                updates.append("notify_upcoming_song = ?")
-                params.append(int(notify_upcoming_song))
-
-            if upcoming_notify_positions is not None:
-                updates.append("upcoming_notify_positions = ?")
-                params.append(json.dumps(upcoming_notify_positions))
-
-            if not updates:
-                return
-
-            updates.append("updated_at = CURRENT_TIMESTAMP")
-
-            # Try to update first, if no rows affected then insert
-            query = f"UPDATE notification_settings SET {', '.join(updates)} WHERE id = 1"
-            cursor = await db.execute(query, params)
-            await db.commit()
-
-            if cursor.rowcount == 0:
-                # Insert initial row with defaults
-                await db.execute(
-                    """
-                    INSERT INTO notification_settings
-                    (id, notification_targets, notify_current_song,
-                     notify_upcoming_song, upcoming_notify_positions)
-                    VALUES (1, ?, ?, ?, ?)
-                    """,
-                    (
-                        json.dumps(notification_targets or ["persistent_notification"]),
-                        int(notify_current_song if notify_current_song is not None else True),
-                        int(notify_upcoming_song if notify_upcoming_song is not None else False),
-                        json.dumps(upcoming_notify_positions or [1, 2, 3]),
-                    ),
-                )
-                await db.commit()
 
     async def close(self) -> None:
         """Close database connection."""
