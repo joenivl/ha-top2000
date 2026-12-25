@@ -29,6 +29,8 @@ const TEXT = {
     missingTitle: "Geen Top 2000-sensor gevonden",
     missingText: "Voeg de integratie NPO Radio 2 Top 2000 toe, of kies de sensoren in de kaartinstellingen.",
     history: "Posities per jaar",
+    isNew: "Nieuw",
+    isBack: "Terug",
     description: "Het huidige nummer, fun facts en wat er hierna komt",
     startsIn: (time) => `Begint over ${time}`,
     close: "Sluiten",
@@ -58,6 +60,8 @@ const TEXT = {
     missingTitle: "No Top 2000 sensor found",
     missingText: "Add the NPO Radio 2 Top 2000 integration, or pick the sensors in the card settings.",
     history: "Position per year",
+    isNew: "New",
+    isBack: "Back",
     description: "The current song, fun facts and what comes next",
     startsIn: (time) => `Starts in ${time}`,
     close: "Close",
@@ -105,7 +109,7 @@ const STYLE = `
   }
   .hero:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--ha-card-border-radius, 12px); }
   .top2000 .hero, .top2000 .idle {
-    --text: #fff; --soft: #e3dcf0; --up: #7df0a5; --down: #ffa3a3;
+    --text: #fff; --soft: #e3dcf0; --up: #7df0a5; --down: #ffa3a3; --new: #ffc94d;
     position: relative; isolation: isolate; background: #160a2b; color: #fff;
   }
   .glow { display: none; }
@@ -134,7 +138,7 @@ const STYLE = `
 
   .trend { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .hero .trend { align-self: flex-start; padding: 3px 9px; border-radius: 99px; background: color-mix(in srgb, currentColor 14%, transparent); }
-  .up { color: var(--up); } .down { color: var(--down); } .same { color: var(--soft); }
+  .up { color: var(--up); } .down { color: var(--down); } .same { color: var(--soft); } .new { color: var(--new, var(--accent)); }
 
   .progress { height: 4px; background: var(--divider-color); }
   .progress div { height: 100%; background: var(--fill); border-radius: 0 4px 4px 0; }
@@ -147,6 +151,7 @@ const STYLE = `
   .chart { position: relative; height: 44px; margin: 0 5px; touch-action: pan-y; }
   .chart svg { width: 100%; height: 100%; overflow: visible; display: block; }
   .chart path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .chart path.gap { stroke-width: 2; stroke-dasharray: 1 6; opacity: .7; }
   .dot { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--ha-card-background, var(--card-background-color, #fff)); transition: transform .15s; pointer-events: none; }
   .dot.now { width: 10px; height: 10px; margin: -5px; }
   .dot.on { transform: scale(1.6); }
@@ -181,7 +186,7 @@ const STYLE = `
   }
   .mini:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--ha-card-border-radius, 12px); }
   .top2000 .mini {
-    --text: #fff; --soft: #e3dcf0; --up: #7df0a5; --down: #ffa3a3;
+    --text: #fff; --soft: #e3dcf0; --up: #7df0a5; --down: #ffa3a3; --new: #ffc94d;
     background: linear-gradient(115deg, #4d1645, #5b1c31 45%, #5c3a1f);
   }
   .mini .song div:first-child { color: var(--text); }
@@ -259,16 +264,19 @@ const setCover = (box, url) => {
   box.replaceChildren(img);
 };
 
-const trendOf = (song) => {
-  const before = song.position_history?.[0]?.position;
-  if (!before) return null;
-  const diff = before - song.position;
+/** The change since last year. A song that was not in that list has nothing to compare with. */
+const trendOf = (song, text) => {
+  if (!song.position) return null;
+  const last = song.position_history?.[0];
+  if (!last) return ["new", text.isNew];
+  if (last.year < new Date().getFullYear() - 1) return ["new", text.isBack];
+  const diff = last.position - song.position;
   if (diff > 0) return ["up", `↑ ${diff}`];
   return diff < 0 ? ["down", `↓ ${-diff}`] : ["same", "→"];
 };
 
-const setTrend = (node, song) => {
-  const trend = trendOf(song);
+const setTrend = (node, song, text) => {
+  const trend = trendOf(song, text);
   node.hidden = !trend;
   if (trend) [node.className, node.textContent] = [`trend ${trend[0]}`, trend[1]];
 };
@@ -294,7 +302,7 @@ const findSensors = (hass) => {
   return { current: ids.find((id) => id !== upcoming), upcoming };
 };
 
-/** Return a smooth path through the points that never goes above or below them. */
+/** Return the pieces of a smooth line through the points, that never goes above or below them. */
 function curve(points) {
   const slopes = points.slice(1).map(([x, y], i) => (y - points[i][1]) / (x - points[i][0]));
   const tangents = points.map((_, i) => {
@@ -303,13 +311,13 @@ function curve(points) {
     return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
   });
   return points
-    .map(([x, y], i) => {
-      if (!i) return `M${x},${y}`;
-      const [fromX, fromY] = points[i - 1];
+    .slice(1)
+    .map(([x, y], before) => {
+      const i = before + 1;
+      const [fromX, fromY] = points[before];
       const third = (x - fromX) / 3;
-      return `C${fromX + third},${fromY + tangents[i - 1] * third} ${x - third},${y - tangents[i] * third} ${x},${y}`;
-    })
-    .join(" ");
+      return `M${fromX},${fromY} C${fromX + third},${fromY + tangents[i - 1] * third} ${x - third},${y - tangents[i] * third} ${x},${y}`;
+    });
 }
 
 class NpoTop2000Card extends HTMLElement {
@@ -492,7 +500,7 @@ class NpoTop2000Card extends HTMLElement {
       this._miniCover = cover;
       setCover(thumb, cover);
     }
-    setTrend(this._(".mini .trend"), song ?? {});
+    setTrend(this._(".mini .trend"), song ?? {}, textFor(this._hass));
     if (song) {
       title.textContent = song.title;
       details.textContent = `#${song.position} · ${song.artist}`;
@@ -530,7 +538,7 @@ class NpoTop2000Card extends HTMLElement {
     this._(".place").replaceChildren(numberFor(song.position, this._config.top2000_colors, "#"));
     this._(".title").textContent = song.title;
     this._(".artist").textContent = [song.artist, song.year].filter(Boolean).join(" · ");
-    setTrend(this._(".hero .trend"), song);
+    setTrend(this._(".hero .trend"), song, text);
     if (this._cover !== song.cover_art_url || !this._(".cover").firstChild) {
       this._cover = song.cover_art_url;
       setCover(this._(".cover"), song.cover_art_url);
@@ -563,9 +571,13 @@ class NpoTop2000Card extends HTMLElement {
     svg.setAttribute("preserveAspectRatio", "none");
     svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", points.map((point) => `${point.year}: ${point.position}`).join(", "));
-    const line = document.createElementNS(SVG, "path");
-    line.setAttribute("d", curve(points.map((point) => [x(point), y(point)])));
-    svg.append(line);
+    curve(points.map((point) => [x(point), y(point)])).forEach((d, index) => {
+      const line = document.createElementNS(SVG, "path");
+      line.setAttribute("d", d);
+      // Not in the list for one or more years
+      if (points[index + 1].year - points[index].year > 1) line.setAttribute("class", "gap");
+      svg.append(line);
+    });
 
     const dots = points.map((point) => {
       const dot = el("div", point === points.at(-1) ? "dot now" : "dot");
@@ -652,7 +664,7 @@ class NpoTop2000Card extends HTMLElement {
         const names = el("div", "song");
         names.append(el("div", "", `#${song.position} ${song.title}`), el("div", "", song.artist));
         const trend = el("div");
-        setTrend(trend, song);
+        setTrend(trend, song, textFor(this._hass));
         row.append(thumb, names, trend);
         return row;
       })

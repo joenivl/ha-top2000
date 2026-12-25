@@ -25,6 +25,7 @@ from .const import (
     ATTR_COUNT,
     ATTR_CURRENT_POSITION,
     CONF_UPCOMING_COUNT,
+    CURRENT_EDITION,
     DEFAULT_UPCOMING_COUNT,
 )
 from .coordinator import Top2000DataUpdateCoordinator, is_broadcast_period
@@ -33,6 +34,22 @@ _LOGGER = logging.getLogger(__name__)
 
 STATE_NO_SONG = "no_song"
 STATE_OFF_AIR = "off_air"
+
+
+def _trend(song: dict) -> tuple[str, str]:
+    """Return the change since last year, as text and as direction."""
+    history = song.get("position_history")
+    if not history:
+        return "Nieuw", "new"
+    if history[0]["year"] < CURRENT_EDITION - 1:
+        return "Terug", "returning"
+
+    change = history[0]["position"] - song["position"]
+    if change > 0:
+        return f"↑ {change}", "up"
+    if change < 0:
+        return f"↓ {-change}", "down"
+    return "→ 0", "same"
 
 
 async def async_setup_entry(
@@ -111,21 +128,7 @@ class CurrentSongSensor(CoordinatorEntity, SensorEntity):
         if position_history:
             attrs["position_history"] = position_history
 
-            # Calculate trend (if we have previous year)
-            if len(position_history) > 0:
-                current_pos = song.get("position", 0)
-                prev_year_data = position_history[0]  # Most recent previous year
-                prev_pos = prev_year_data.get("position", current_pos)
-
-                if prev_pos > current_pos:
-                    attrs["position_trend"] = f"↑ {prev_pos - current_pos}"
-                    attrs["position_trend_direction"] = "up"
-                elif prev_pos < current_pos:
-                    attrs["position_trend"] = f"↓ {current_pos - prev_pos}"
-                    attrs["position_trend_direction"] = "down"
-                else:
-                    attrs["position_trend"] = "→ 0"
-                    attrs["position_trend_direction"] = "same"
+        attrs["position_trend"], attrs["position_trend_direction"] = _trend(song)
 
         return attrs
 
@@ -199,17 +202,7 @@ class UpcomingSongsSensor(CoordinatorEntity, SensorEntity):
             if position_history:
                 song_data["position_history"] = position_history
 
-                # Calculate trend
-                if len(position_history) > 0:
-                    current_pos = song.get("position", 0)
-                    prev_pos = position_history[0].get("position", current_pos)
-
-                    if prev_pos > current_pos:
-                        song_data["position_trend"] = f"↑ {prev_pos - current_pos}"
-                    elif prev_pos < current_pos:
-                        song_data["position_trend"] = f"↓ {current_pos - prev_pos}"
-                    else:
-                        song_data["position_trend"] = "→ 0"
+            song_data["position_trend"], song_data["position_trend_direction"] = _trend(song)
 
             self._upcoming_songs.append(song_data)
 

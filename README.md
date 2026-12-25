@@ -23,7 +23,7 @@
 
 - **Nu op de radio**: positie, artiest, titel, jaartal, hoes en fun facts
 - **Hierna**: de komende 10 of 20 nummers
-- **Historie en trend**: de posities uit eerdere edities, en of een nummer stijgt of daalt
+- **Historie en trend**: de posities uit eerdere edities, en of een nummer stijgt, daalt, nieuw is of terug is van weggeweest
 - **Meldingen**: een seintje als jouw artiest of nummer draait of bijna komt, per apparaat in te stellen
 - **Eigen dashboardkaart**: groot of klein, in de stijl van je eigen thema
 

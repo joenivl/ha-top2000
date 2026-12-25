@@ -15,7 +15,7 @@ title: Sultans Of Swing
 year: 1978
 cover_art_url: https://npo-artistdb.b-cdn.net/images/...
 detected_at: "2026-12-31T22:15:30.123456"
-position_history:  # maximaal vijf eerdere noteringen, vanaf 2018
+position_history:  # maximaal vijf eerdere noteringen
   - year: 2025
     position: 13
   - year: 2024
@@ -26,8 +26,8 @@ position_history:  # maximaal vijf eerdere noteringen, vanaf 2018
     position: 20
   - year: 2021
     position: 25
-position_trend: ↑ 1  # ten opzichte van de laatste notering
-position_trend_direction: up  # up, down of same
+position_trend: ↑ 1  # ten opzichte van vorig jaar, of "Terug" of "Nieuw"
+position_trend_direction: up  # up, down, same, returning of new
 fun_fact_1: "Knopfler zag in een vrijwel lege pub een matig jazzbandje dat zich trots voorstelde als 'the Sultans of Swing'. De rest is geschiedenis."
 fun_fact_2: "Vaste klant: staat al sinds de allereerste Top 2000 in 1999 elk jaar in de lijst."
 fun_fact_3: "Eén van de 16 nummers van Dire Straits in de lijst van dit jaar."
@@ -58,6 +58,7 @@ songs:
         position: 12
       # ...
     position_trend: ↑ 1
+    position_trend_direction: up
   - position: 10
     artist: Dolly Parton
     title: Jolene
