@@ -38,7 +38,7 @@ DB_NAME = "top2000.db"
 CURRENT_EDITION = 2026
 # PRAGMA user_version of the bundled database (edition, then revision). Raise both
 # when its contents change, so existing installations get the new data.
-DATABASE_VERSION = 202602
+DATABASE_VERSION = 202603
 EDITION_SIZE = 2000  # Songs with a higher position are not in the current edition
 
 # NPO Radio 2 URLs
