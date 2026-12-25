@@ -29,8 +29,8 @@ position_history:  # maximaal vijf eerdere noteringen
 position_trend: ↑ 1  # ten opzichte van vorig jaar, of "Terug" of "Nieuw"
 position_trend_direction: up  # up, down, same, returning of new
 fun_fact_1: "Knopfler zag in een vrijwel lege pub een matig jazzbandje dat zich trots voorstelde als 'the Sultans of Swing'. De rest is geschiedenis."
-fun_fact_2: "Vaste klant: staat al sinds de allereerste Top 2000 in 1999 elk jaar in de lijst."
-fun_fact_3: "Eén van de 16 nummers van Dire Straits in de lijst van dit jaar."
+fun_fact_2: "Harry uit de tekst speelt alleen 's avonds. Overdag heeft hij gewoon een baan."
+fun_fact_3: "Sinds de eerste Top 2000 in 1999 nog nooit gemist. In 2001 haalde het plek 10. Van de 16 van Dire Straits is dit de nummer 2."
 ```
 
 Draait er geen nummer uit de lijst, dan heeft de sensor geen attributen en is de status:

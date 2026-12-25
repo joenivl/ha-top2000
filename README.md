@@ -27,7 +27,7 @@
 - **Meldingen**: een seintje als jouw artiest of nummer draait of bijna komt, per apparaat in te stellen
 - **Eigen dashboardkaart**: groot of klein, in de stijl van je eigen thema
 
-De volledige lijst van 2026 zit in de integratie, met 175 handgeschreven weetjes.
+De volledige lijst van 2026 zit in de integratie, met bijna 3000 geschreven weetjes: over het nummer zelf, en over zijn plek in de lijst.
 
 ## Installatie
 
