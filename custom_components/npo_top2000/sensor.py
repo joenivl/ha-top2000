@@ -22,6 +22,7 @@ from .const import (
     ATTR_COVER_ART_URL,
     ATTR_DETECTED_AT,
     ATTR_SONGS,
+    ATTR_ESTIMATED,
     ATTR_COUNT,
     ATTR_CURRENT_POSITION,
     CURRENT_EDITION,
@@ -112,6 +113,9 @@ class CurrentSongSensor(CoordinatorEntity, SensorEntity):
             ATTR_COVER_ART_URL: song.get("cover_art_url"),
             ATTR_DETECTED_AT: self.coordinator.data.get("detected_at"),
         }
+
+        if self.coordinator.data.get("estimated"):
+            attrs[ATTR_ESTIMATED] = True
 
         # Add fun facts (up to 3)
         if len(fun_facts) > 0:

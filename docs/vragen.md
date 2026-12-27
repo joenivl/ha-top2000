@@ -16,6 +16,10 @@ De integratie is gemaakt voor de uitzending van 25 tot en met 31 december. Daarb
 
 Het laatste nummer blijft nog 2 minuten staan nadat het is afgelopen. Daarna zie je "Even geen Top 2000-nummer", met de komende nummers eronder. Zodra het volgende nummer begint, staat dat er weer.
 
+## De kaart zegt "Ongeveer nu"
+
+Dan is er al een kwartier geen nieuw nummer binnengekomen, terwijl de Top 2000 wel loopt. De lijst met gedraaide nummers van NPO staat dan stil, of NPO is niet bereikbaar. De kaart en je meldingen gebruiken dan de tijden die NPO vooraf heeft gepland. Dat scheelt hooguit een paar minuten. Je hoeft niets te doen: zodra NPO weer nummers doorgeeft, klopt het weer precies.
+
 ## Hoe snel verschijnt een nieuw nummer?
 
 Gemiddeld binnen zo'n 10 seconden nadat NPO het doorgeeft. NPO stuurt mee wanneer een nummer afloopt, dus de integratie kijkt rond het einde vaker en midden in een nummer minder vaak:

@@ -22,6 +22,8 @@ const TEXT = {
     left: (n) => (n === 0 ? "De nummer 1!" : `Nog ${n.toLocaleString("nl")} te gaan`),
     pauseTitle: "Even geen Top 2000-nummer",
     pauseText: "Zodra er weer een nummer uit de lijst draait, zie je het hier.",
+    estimated: "Ongeveer nu",
+    estimatedText: "Ongeveer nu, want NPO geeft even geen nummers door",
     offTitle: "De Top 2000 komt eraan",
     offText: (y) => `Vanaf 25 december ${y} op NPO Radio 2`,
     units: ["dagen", "uur", "min"],
@@ -53,6 +55,8 @@ const TEXT = {
     left: (n) => (n === 0 ? "The number 1!" : `${n.toLocaleString("en")} to go`),
     pauseTitle: "No Top 2000 song right now",
     pauseText: "The next song from the list will show up here.",
+    estimated: "About now",
+    estimatedText: "About now, because NPO is not sending songs",
     offTitle: "The Top 2000 is coming",
     offText: (y) => `From 25 December ${y} on NPO Radio 2`,
     units: ["days", "hours", "min"],
@@ -134,6 +138,7 @@ const STYLE = `
     margin: 0; font-size: 20px; line-height: 1.2; font-weight: 700; text-wrap: balance;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
+  .estimated { margin-top: 6px; font-size: 13px; line-height: 1.35; color: var(--soft); }
   .artist { margin-top: 4px; font-size: 14px; line-height: 1.35; color: var(--soft); overflow-wrap: anywhere; }
 
   .trend { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -409,7 +414,7 @@ class NpoTop2000Card extends HTMLElement {
       <div class="full"><div class="hero" role="button" tabindex="0" hidden>
         <div class="glow"></div><div class="cover"></div>
         <div class="info"><div class="top"><div class="place"></div><div class="trend"></div></div>
-          <h2 class="title"></h2><div class="artist"></div></div>
+          <h2 class="title"></h2><div class="artist"></div><div class="estimated" hidden></div></div>
       </div>
       <div class="progress" hidden><div></div></div>
       <div class="idle" hidden><div class="glow"></div><h2></h2><p></p><div class="count"></div></div>
@@ -503,7 +508,7 @@ class NpoTop2000Card extends HTMLElement {
     setTrend(this._(".mini .trend"), song ?? {}, textFor(this._hass));
     if (song) {
       title.textContent = song.title;
-      details.textContent = `#${song.position} · ${song.artist}`;
+      details.textContent = `${song.estimated ? `${text.estimated}: ` : ""}#${song.position} · ${song.artist}`;
       return;
     }
     const { start, onAir } = broadcast(Date.now());
@@ -534,10 +539,12 @@ class NpoTop2000Card extends HTMLElement {
     this._(".fact").hidden = !song || !this._config.show_facts || !song.fun_fact_1;
     if (!song) return;
 
-    this._(".hero").setAttribute("aria-label", `${text.now}: ${song.position}, ${song.title}, ${song.artist}`);
+    this._(".hero").setAttribute("aria-label", `${song.estimated ? text.estimated : text.now}: ${song.position}, ${song.title}, ${song.artist}`);
     this._(".place").replaceChildren(numberFor(song.position, this._config.top2000_colors, "#"));
     this._(".title").textContent = song.title;
     this._(".artist").textContent = [song.artist, song.year].filter(Boolean).join(" · ");
+    this._(".estimated").hidden = !song.estimated;
+    this._(".estimated").textContent = text.estimatedText;
     setTrend(this._(".hero .trend"), song, text);
     if (this._cover !== song.cover_art_url || !this._(".cover").firstChild) {
       this._cover = song.cover_art_url;

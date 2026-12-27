@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS songs (
     musicbrainz_id TEXT,
     cover_art_url TEXT,
     cover_art_cached_at TIMESTAMP,
+    expected_at INTEGER,  -- Unix time that NPO expects to play the song
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -410,6 +411,18 @@ class DatabaseManager:
                 song["position_history"] = await self._read_position_history(db, song["id"])
 
                 return song
+
+    async def get_expected_song(self, timestamp: float) -> Optional[dict]:
+        """Get the song that should be playing now, according to the times of NPO."""
+        async with aiosqlite.connect(self.db_path) as db:
+            async with db.execute(
+                # Not longer ago than an hour, so last year does not count
+                "SELECT position FROM songs WHERE expected_at BETWEEN ? AND ? ORDER BY expected_at DESC LIMIT 1",
+                (timestamp - 3600, timestamp),
+            ) as cursor:
+                row = await cursor.fetchone()
+
+        return await self.get_song_by_position(row[0]) if row else None
 
     async def get_song_by_artist_title(
         self, artist: str, title: str

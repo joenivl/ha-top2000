@@ -19,7 +19,7 @@ De kaart zit in de integratie. Open je dashboard, kies **Kaart toevoegen**, open
 - **Normaal**: het huidige nummer met hoes, posities per jaar, fun facts en de komende nummers.
 - **Klein, met pop-up**: één regel op je dashboard. Een tik opent de hele kaart.
 
-Buiten de uitzending telt de kaart af naar de volgende Top 2000. Draait er tijdens de uitzending muziek van buiten de lijst, of is er nieuws of reclame, dan zie je "Even geen Top 2000-nummer" en wat er hierna komt. Heeft een nummer geen hoes, dan toont de kaart het logo.
+Buiten de uitzending telt de kaart af naar de volgende Top 2000. Draait er tijdens de uitzending muziek van buiten de lijst, of is er nieuws of reclame, dan zie je "Even geen Top 2000-nummer" en wat er hierna komt. Geeft NPO een kwartier lang geen nummers door, dan laat de kaart zien wat er volgens de planning van NPO ongeveer nu draait. Heeft een nummer geen hoes, dan toont de kaart het logo.
 
 ## Kleuren
 

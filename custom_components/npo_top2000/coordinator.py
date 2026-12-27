@@ -23,6 +23,7 @@ from .const import (
     CHANGE_UPDATE_INTERVAL,
     PLAYING_UPDATE_INTERVAL,
     SONG_END_MARGIN,
+    STALLED_AFTER,
     SUBENTRY_NOTIFICATION,
 )
 from .database import DatabaseManager
@@ -102,8 +103,15 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
         self._last_track: Optional[tuple] = None
         self._last_match: Optional[dict] = None
 
+        # Last answer of NPO, and until when it says something about what is playing
+        self._last_metadata: dict = {}
+        self._known_until: Optional[datetime] = None
+
         # Song and target of every message that a song is coming up
         self._announced: set[tuple[int, str]] = set()
+
+        # Songs that had their moment, as an expected song can be a bit early
+        self._played: set[int] = set()
 
         super().__init__(
             hass,
@@ -130,10 +138,9 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
         try:
             # Step 1: Fetch current NPO metadata
             _LOGGER.debug("Fetching NPO Radio 2 metadata")
-            npo_metadata = await self.npo_client.get_current_metadata()
-
-            if not npo_metadata:
-                raise UpdateFailed("No metadata available from NPO Radio 2")
+            now = dt_util.utcnow()
+            npo_metadata = await self.npo_client.get_current_metadata() or self._last_metadata
+            self._last_metadata = npo_metadata
 
             seconds_left = _seconds_left(npo_metadata.get("ends_at"))
             artist = npo_metadata.get("artist")
@@ -147,11 +154,27 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
             )
 
             # Step 2: Match against Top 2000 database (only when the track changes)
-            if (artist, title) != self._last_track:
+            if npo_metadata and (artist, title) != self._last_track:
                 _LOGGER.debug("Current NPO track: %s - %s", artist, title)
+                previous = self._last_match
                 self._last_match = await self.db_manager.match_song(artist, title)
                 self._last_track = (artist, title)
+                # Another source can spell the same song in another way
+                if not previous or not self._last_match or previous["id"] != self._last_match["id"]:
+                    self._known_until = now
             song_match = self._last_match
+
+            # Step 3: Use the expected times when NPO stopped sending songs, or does
+            # not answer. News and ads are much shorter.
+            if seconds_left is not None:
+                self._known_until = now + timedelta(seconds=seconds_left)
+            estimated = None
+            if not self._known_until or now - self._known_until > timedelta(seconds=STALLED_AFTER):
+                estimated = await self.db_manager.get_expected_song(now.timestamp())
+                song_match = estimated or song_match
+
+            if not npo_metadata and not estimated:
+                raise UpdateFailed("No metadata available from NPO Radio 2")
 
             if not song_match:
                 return {
@@ -162,7 +185,7 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                 }
 
             # NPO keeps listing the last song during news and ads
-            if seconds_left is not None and seconds_left < -SONG_END_MARGIN:
+            if not estimated and seconds_left is not None and seconds_left < -SONG_END_MARGIN:
                 return {
                     "current_song": None,
                     "song_changed": False,
@@ -182,24 +205,25 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                 self._last_song_id = song_id
                 self._detected_at = datetime.now().isoformat()
 
-                # Step 3: Check the cover art (only when song changes)
-                npo_cover_url = npo_metadata.get("cover_art_url")
+                # Step 4: Check the cover art (only when song changes)
+                npo_cover_url = None if estimated else npo_metadata.get("cover_art_url")
                 await self._update_cover_art(song_match, npo_cover_url)
 
-                # Step 4: Update playlist state in database
+                # Step 5: Update playlist state in database
                 await self.db_manager.update_playlist_state(
                     position=song_match["position"],
                     song_id=song_id,
                     npo_metadata=json.dumps(npo_metadata),
                 )
 
-                # Step 5: Check notification rules and send notifications
-                await self._async_send_notifications(song_match)
+                # Step 6: Check notification rules and send notifications
+                await self._async_send_notifications(song_match, bool(estimated))
 
             # Return coordinated data
             return {
                 "current_song": song_match,
                 "song_changed": song_changed,
+                "estimated": bool(estimated),
                 "detected_at": self._detected_at,
                 "npo_metadata": npo_metadata,
             }
@@ -248,7 +272,7 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
 
         return upcoming
 
-    async def _async_send_notifications(self, song: dict) -> None:
+    async def _async_send_notifications(self, song: dict, estimated: bool) -> None:
         """Send messages about this song and the ones that are coming up."""
         notifications = [
             subentry.data
@@ -258,6 +282,10 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
         if not notifications:
             return
 
+        if song["id"] in self._played:
+            return
+        self._played.add(song["id"])
+
         # A target gets one message, also when more notifications are about the song
         targets = {
             target
@@ -265,12 +293,12 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
             if notification[CONF_NOTIFY_CURRENT_SONG]
             for target in notification[CONF_NOTIFICATION_TARGETS]
         }
-        await async_send_song(self.hass, sorted(targets), song)
+        await async_send_song(self.hass, sorted(targets), song, estimated=estimated)
 
         # The Top 2000 counts down. Every song is announced once.
         for ahead in range(1, max(data[CONF_NOTIFY_AHEAD] for data in notifications) + 1):
             upcoming = await self.db_manager.get_song_by_position(song["position"] - ahead)
-            if not upcoming:
+            if not upcoming or upcoming["id"] in self._played:
                 continue
             targets = {
                 target
@@ -280,4 +308,4 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                 if (upcoming["id"], target) not in self._announced
             }
             self._announced.update((upcoming["id"], target) for target in targets)
-            await async_send_song(self.hass, sorted(targets), upcoming, ahead)
+            await async_send_song(self.hass, sorted(targets), upcoming, ahead, estimated)
