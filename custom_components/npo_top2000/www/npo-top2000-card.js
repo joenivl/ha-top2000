@@ -22,6 +22,8 @@ const TEXT = {
     left: (n) => (n === 0 ? "De nummer 1!" : `Nog ${n.toLocaleString("nl")} te gaan`),
     pauseTitle: "Even geen Top 2000-nummer",
     pauseText: "Zodra er weer een nummer uit de lijst draait, zie je het hier.",
+    stalledTitle: "NPO geeft even geen nummers door",
+    stalledText: "De Top 2000 draait gewoon door. Zodra NPO weer nummers doorgeeft, zie je ze hier.",
     offTitle: "De Top 2000 komt eraan",
     offText: (y) => `Vanaf 25 december ${y} op NPO Radio 2`,
     units: ["dagen", "uur", "min"],
@@ -53,6 +55,8 @@ const TEXT = {
     left: (n) => (n === 0 ? "The number 1!" : `${n.toLocaleString("en")} to go`),
     pauseTitle: "No Top 2000 song right now",
     pauseText: "The next song from the list will show up here.",
+    stalledTitle: "NPO is not sending songs right now",
+    stalledText: "The Top 2000 is still on air. Songs show up here as soon as NPO sends them again.",
     offTitle: "The Top 2000 is coming",
     offText: (y) => `From 25 December ${y} on NPO Radio 2`,
     units: ["days", "hours", "min"],
@@ -468,6 +472,8 @@ class NpoTop2000Card extends HTMLElement {
 
     this._("ha-card").classList.toggle("top2000", Boolean(this._config.top2000_colors));
     this._song = current?.attributes.position ? current.attributes : null;
+    // What comes next is outdated when NPO stopped sending songs
+    this._stalled = Boolean(current?.attributes.stalled);
     this._(".mini").hidden = !this._compact;
     this._(".full").hidden = this._compact;
     if (this._compact) {
@@ -508,8 +514,8 @@ class NpoTop2000Card extends HTMLElement {
     }
     const { start, onAir } = broadcast(Date.now());
     const missing = !this._hass.states[this._ids.current];
-    title.textContent = missing ? text.missingTitle : onAir ? text.pauseTitle : text.offTitle;
-    const next = this._hass.states[this._ids.upcoming]?.attributes.songs?.[0];
+    title.textContent = missing ? text.missingTitle : onAir ? (this._stalled ? text.stalledTitle : text.pauseTitle) : text.offTitle;
+    const next = !this._stalled && this._hass.states[this._ids.upcoming]?.attributes.songs?.[0];
     if (!missing && !onAir) details.textContent = text.startsIn(this._timeLeft(start));
     else if (!missing && next) details.textContent = `${text.next}: #${next.position} ${next.title}`;
     else details.textContent = "NPO Radio 2";
@@ -635,8 +641,8 @@ class NpoTop2000Card extends HTMLElement {
     const { year, start, onAir } = broadcast(Date.now());
     const missing = !this._hass.states[this._ids.current];
     const counting = !missing && !onAir;
-    this._(".idle h2").textContent = missing ? text.missingTitle : onAir ? text.pauseTitle : text.offTitle;
-    this._(".idle p").textContent = missing ? text.missingText : onAir ? text.pauseText : text.offText(year);
+    this._(".idle h2").textContent = missing ? text.missingTitle : onAir ? (this._stalled ? text.stalledTitle : text.pauseTitle) : text.offTitle;
+    this._(".idle p").textContent = missing ? text.missingText : onAir ? (this._stalled ? text.stalledText : text.pauseText) : text.offText(year);
     this._(".count").hidden = !counting;
     if (!counting) return;
 
@@ -652,7 +658,7 @@ class NpoTop2000Card extends HTMLElement {
   }
 
   _renderNext(attributes) {
-    const songs = this._song || broadcast(Date.now()).onAir ? attributes?.songs ?? [] : [];
+    const songs = this._song || (broadcast(Date.now()).onAir && !this._stalled) ? attributes?.songs ?? [] : [];
     const shown = songs.slice(0, this._config.upcoming_count);
     this._(".next").hidden = !shown.length;
     this._(".next b").textContent = textFor(this._hass).next;

@@ -23,6 +23,7 @@ from .const import (
     CHANGE_UPDATE_INTERVAL,
     PLAYING_UPDATE_INTERVAL,
     SONG_END_MARGIN,
+    STALLED_AFTER,
     SUBENTRY_NOTIFICATION,
 )
 from .database import DatabaseManager
@@ -138,6 +139,8 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
             seconds_left = _seconds_left(npo_metadata.get("ends_at"))
             artist = npo_metadata.get("artist")
             title = npo_metadata.get("title")
+            # News and ads are much shorter, so NPO stopped sending songs
+            stalled = seconds_left is not None and seconds_left < -STALLED_AFTER
 
             self.update_interval = timedelta(
                 seconds=_next_update(
@@ -157,6 +160,7 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                 return {
                     "current_song": None,
                     "song_changed": False,
+                    "stalled": stalled,
                     "error": f"Not in Top 2000: {artist} - {title}",
                     "raw_metadata": npo_metadata,
                 }
@@ -166,6 +170,7 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                 return {
                     "current_song": None,
                     "song_changed": False,
+                    "stalled": stalled,
                     "last_position": song_match["position"],
                 }
 

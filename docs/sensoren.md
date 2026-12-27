@@ -33,10 +33,10 @@ fun_fact_2: "Harry uit de tekst speelt alleen 's avonds. Overdag heeft hij gewoo
 fun_fact_3: "Sinds de eerste Top 2000 in 1999 nog nooit gemist. In 2001 haalde het plek 10. Van de 16 van Dire Straits is dit de nummer 2."
 ```
 
-Draait er geen nummer uit de lijst, dan heeft de sensor geen attributen en is de status:
+Draait er geen nummer uit de lijst, dan zijn deze attributen er niet en is de status:
 
 - `off_air` ("Wacht op de Top 2000"): buiten de uitzending
-- `no_song` ("Geen Top 2000-nummer"): tijdens de uitzending
+- `no_song` ("Geen Top 2000-nummer"): tijdens de uitzending. Geeft NPO al een kwartier geen nieuwe nummers door, dan staat er `stalled: true` bij
 
 De sensor is alleen niet beschikbaar als NPO Radio 2 niet te bereiken is.
 

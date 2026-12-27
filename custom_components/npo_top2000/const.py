@@ -20,6 +20,7 @@ PERSISTENT_NOTIFICATION = "persistent_notification"
 # Update intervals
 DEFAULT_UPDATE_INTERVAL = 30  # seconds, when the end of the song is unknown
 SONG_END_MARGIN = 120  # seconds a song stays visible after its end
+STALLED_AFTER = 900  # seconds after the last song before NPO seems stuck
 CHANGE_UPDATE_INTERVAL = 10  # seconds, used around the end of a song
 CHANGE_BEFORE_END = 25  # seconds before the end of a song the next one can start
 CHANGE_AFTER_END = 60  # seconds after the end of a song to keep checking often
@@ -57,6 +58,7 @@ ATTR_FUN_FACT_2 = "fun_fact_2"
 ATTR_FUN_FACT_3 = "fun_fact_3"
 ATTR_COVER_ART_URL = "cover_art_url"
 ATTR_DETECTED_AT = "detected_at"
+ATTR_STALLED = "stalled"
 ATTR_NPO_METADATA = "npo_metadata"
 ATTR_SONGS = "songs"
 ATTR_COUNT = "count"
