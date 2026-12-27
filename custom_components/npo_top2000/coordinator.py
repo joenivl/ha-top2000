@@ -103,6 +103,10 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
         self._last_track: Optional[tuple] = None
         self._last_match: Optional[dict] = None
 
+        # Last answer of NPO, and until when it says something about what is playing
+        self._last_metadata: dict = {}
+        self._known_until: Optional[datetime] = None
+
         # Song and target of every message that a song is coming up
         self._announced: set[tuple[int, str]] = set()
 
@@ -134,10 +138,9 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
         try:
             # Step 1: Fetch current NPO metadata
             _LOGGER.debug("Fetching NPO Radio 2 metadata")
-            npo_metadata = await self.npo_client.get_current_metadata()
-
-            if not npo_metadata:
-                raise UpdateFailed("No metadata available from NPO Radio 2")
+            now = dt_util.utcnow()
+            npo_metadata = await self.npo_client.get_current_metadata() or self._last_metadata
+            self._last_metadata = npo_metadata
 
             seconds_left = _seconds_left(npo_metadata.get("ends_at"))
             artist = npo_metadata.get("artist")
@@ -151,18 +154,27 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
             )
 
             # Step 2: Match against Top 2000 database (only when the track changes)
-            if (artist, title) != self._last_track:
+            if npo_metadata and (artist, title) != self._last_track:
                 _LOGGER.debug("Current NPO track: %s - %s", artist, title)
+                previous = self._last_match
                 self._last_match = await self.db_manager.match_song(artist, title)
                 self._last_track = (artist, title)
+                # Another source can spell the same song in another way
+                if not previous or not self._last_match or previous["id"] != self._last_match["id"]:
+                    self._known_until = now
             song_match = self._last_match
 
-            # Step 3: Use the expected times when NPO stopped sending songs. News
-            # and ads are much shorter.
+            # Step 3: Use the expected times when NPO stopped sending songs, or does
+            # not answer. News and ads are much shorter.
+            if seconds_left is not None:
+                self._known_until = now + timedelta(seconds=seconds_left)
             estimated = None
-            if seconds_left is not None and seconds_left < -STALLED_AFTER:
-                estimated = await self.db_manager.get_expected_song(dt_util.utcnow().timestamp())
+            if not self._known_until or now - self._known_until > timedelta(seconds=STALLED_AFTER):
+                estimated = await self.db_manager.get_expected_song(now.timestamp())
                 song_match = estimated or song_match
+
+            if not npo_metadata and not estimated:
+                raise UpdateFailed("No metadata available from NPO Radio 2")
 
             if not song_match:
                 return {

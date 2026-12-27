@@ -20,7 +20,7 @@ Per nummer hooguit drie: één of twee over het nummer zelf en één over de lij
 
 ## Uitzendtijden
 
-`tools/uitzendtijden.py` zet per nummer de tijd waarop NPO het verwacht te draaien in de database (`expected_at`). De integratie gebruikt die als NPO een kwartier lang geen nummers doorgeeft.
+`tools/uitzendtijden.py` zet per nummer de tijd waarop NPO het verwacht te draaien in de database (`expected_at`). De integratie gebruikt die als NPO een kwartier lang geen nummers doorgeeft of niet bereikbaar is.
 
 ## Nieuwe lijst of nieuwe weetjes
 

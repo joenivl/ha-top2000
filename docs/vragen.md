@@ -18,7 +18,7 @@ Het laatste nummer blijft nog 2 minuten staan nadat het is afgelopen. Daarna zie
 
 ## De kaart zegt "Ongeveer nu"
 
-Dan is er al een kwartier geen nieuw nummer binnengekomen, terwijl de Top 2000 wel loopt. Dat ligt bij NPO: op nporadio2.nl staat de lijst met gedraaide nummers dan ook stil. De kaart en je meldingen gebruiken dan de tijden die NPO vooraf heeft gepland. Dat scheelt hooguit een paar minuten. Je hoeft niets te doen: zodra NPO weer nummers doorgeeft, klopt het weer precies.
+Dan is er al een kwartier geen nieuw nummer binnengekomen, terwijl de Top 2000 wel loopt. De lijst met gedraaide nummers van NPO staat dan stil, of NPO is niet bereikbaar. De kaart en je meldingen gebruiken dan de tijden die NPO vooraf heeft gepland. Dat scheelt hooguit een paar minuten. Je hoeft niets te doen: zodra NPO weer nummers doorgeeft, klopt het weer precies.
 
 ## Hoe snel verschijnt een nieuw nummer?
 
