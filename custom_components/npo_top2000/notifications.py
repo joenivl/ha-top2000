@@ -70,15 +70,19 @@ async def async_send(
 
 
 async def async_send_song(
-    hass: HomeAssistant, targets: list[str], song: dict, songs_ahead: int = 0
+    hass: HomeAssistant,
+    targets: list[str],
+    song: dict,
+    songs_ahead: int = 0,
+    estimated: bool = False,
 ) -> None:
     """Send a message about a song that is playing, or that is coming up."""
     if songs_ahead == 0:
-        when = "Nu op Radio 2"
+        when = "Ongeveer nu op Radio 2" if estimated else "Nu op Radio 2"
     elif songs_ahead == 1:
-        when = "Hierna op Radio 2"
+        when = "Waarschijnlijk hierna op Radio 2" if estimated else "Hierna op Radio 2"
     else:
-        when = f"Over {songs_ahead} nummers op Radio 2"
+        when = f"Over {'ongeveer ' if estimated else ''}{songs_ahead} nummers op Radio 2"
 
     message = f"{when}:\n#{song['position']}: {song['artist']} - {song['title']}"
     if song.get("year"):

@@ -36,7 +36,7 @@ fun_fact_3: "Sinds de eerste Top 2000 in 1999 nog nooit gemist. In 2001 haalde h
 Draait er geen nummer uit de lijst, dan zijn deze attributen er niet en is de status:
 
 - `off_air` ("Wacht op de Top 2000"): buiten de uitzending
-- `no_song` ("Geen Top 2000-nummer"): tijdens de uitzending. Geeft NPO al een kwartier geen nieuwe nummers door, dan staat er `stalled: true` bij
+- `no_song` ("Geen Top 2000-nummer"): tijdens de uitzending
 
 De sensor is alleen niet beschikbaar als NPO Radio 2 niet te bereiken is.
 

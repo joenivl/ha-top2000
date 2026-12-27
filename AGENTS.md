@@ -18,6 +18,12 @@ Per nummer hooguit drie: één of twee over het nummer zelf en één over de lij
 4. Het moet kloppen. Spreken bronnen elkaar tegen of twijfel je, laat het dan weg. In de teksten van NPO zitten ook fouten.
 5. Elk nummer krijgt minstens één weetje over zichzelf. Niets gevonden? Zoek dan verder: Nederlandse titels staan op Wikipedia met alleen de eerste letter als hoofdletter ("Lichtje branden"), soms met de artiest erachter, en anders helpt een gewone zoekopdracht (interviews, nieuws, de site van de artiest).
 
-### Nieuwe lijst of nieuwe weetjes
+## Uitzendtijden
+
+`tools/uitzendtijden.py` zet per nummer de tijd waarop NPO het verwacht te draaien in de database (`expected_at`). De integratie gebruikt die als NPO een kwartier lang geen nummers doorgeeft.
+
+## Nieuwe lijst of nieuwe weetjes
 
 Verhoog `DATABASE_VERSION` in `const.py` en draai daarna `python tools/fun_facts/build.py`. Dat zet dezelfde versie in de database, waarna bestaande installaties hem overnemen. Verhoog ook `version` in `manifest.json`.
+
+Bij een nieuwe lijst draai je eerst nog `python tools/uitzendtijden.py`.

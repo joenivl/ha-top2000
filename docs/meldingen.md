@@ -22,6 +22,8 @@ Je kunt meer meldingen maken, bijvoorbeeld een voor je eigen telefoon en een voo
 
 Bij artiesten en nummers kun je ook zelf iets typen, zoals `Borsato`. Je krijgt dan een melding bij alles waar dat in voorkomt. Hoofdletters maken niet uit.
 
+Geeft NPO even geen nummers door, dan gaan je meldingen door op de geplande tijden. Er staat dan "Ongeveer nu op Radio 2".
+
 Staat je telefoon niet in de lijst? Installeer dan de Home Assistant-app, log in en sta meldingen toe.
 
 Kom je van versie 0.3.6 of ouder? Je regels staan dan samen in één melding: "Mijn favorieten".

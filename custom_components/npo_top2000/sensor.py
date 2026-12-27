@@ -22,7 +22,7 @@ from .const import (
     ATTR_COVER_ART_URL,
     ATTR_DETECTED_AT,
     ATTR_SONGS,
-    ATTR_STALLED,
+    ATTR_ESTIMATED,
     ATTR_COUNT,
     ATTR_CURRENT_POSITION,
     CURRENT_EDITION,
@@ -100,8 +100,7 @@ class CurrentSongSensor(CoordinatorEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return additional state attributes."""
         if not self.coordinator.data or not self.coordinator.data.get("current_song"):
-            stalled = self.coordinator.data and self.coordinator.data.get("stalled")
-            return {ATTR_STALLED: True} if stalled else {}
+            return {}
 
         song = self.coordinator.data["current_song"]
         fun_facts = song.get("fun_facts", [])
@@ -114,6 +113,9 @@ class CurrentSongSensor(CoordinatorEntity, SensorEntity):
             ATTR_COVER_ART_URL: song.get("cover_art_url"),
             ATTR_DETECTED_AT: self.coordinator.data.get("detected_at"),
         }
+
+        if self.coordinator.data.get("estimated"):
+            attrs[ATTR_ESTIMATED] = True
 
         # Add fun facts (up to 3)
         if len(fun_facts) > 0:
