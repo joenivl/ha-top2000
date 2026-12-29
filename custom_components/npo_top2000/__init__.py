@@ -10,6 +10,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigSubentry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
@@ -115,9 +116,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # Initialize database in config directory (writable location)
     # Use config/.storage/npo_top2000/ instead of custom_components (read-only)
-    db_dir = Path(hass.config.path(".storage", DOMAIN))
-    db_dir.mkdir(parents=True, exist_ok=True)
-    db_path = db_dir / DB_NAME
+    db_path = Path(hass.config.path(".storage", DOMAIN, DB_NAME))
 
     # Copy the bundled database on first run, or when it contains a newer edition
     source_db = Path(__file__).parent / "data" / DB_NAME
@@ -139,8 +138,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             _LOGGER.info("Database ready with Top 2000 data")
 
     except Exception as err:
-        _LOGGER.error("Failed to initialize database: %s", err)
-        return False
+        raise ConfigEntryNotReady(f"Failed to initialize database: {err}") from err
 
     await _async_import_notifications(hass, entry, db_manager)
 
@@ -180,10 +178,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
     if unload_ok:
-        # Clean up database connection
-        data = hass.data[DOMAIN].pop(entry.entry_id)
-        db_manager: DatabaseManager = data["db_manager"]
-        await db_manager.close()
+        hass.data[DOMAIN].pop(entry.entry_id)
 
         if not any(
             other.entry_id != entry.entry_id and other.state is ConfigEntryState.LOADED
@@ -192,9 +187,3 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             remove_extra_js_url(hass, await _card_url(hass))
 
     return unload_ok
-
-
-async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload config entry."""
-    await async_unload_entry(hass, entry)
-    await async_setup_entry(hass, entry)

@@ -1,4 +1,6 @@
 """NPO Radio 2 metadata client with fallback strategies."""
+import asyncio
+import json
 import logging
 import aiohttp
 from bs4 import BeautifulSoup
@@ -90,16 +92,15 @@ class NPOClient:
                 raise Exception(f"HTTP {resp.status}")
 
             html = await resp.text()
-            soup = BeautifulSoup(html, "html.parser")
+            soup = await asyncio.to_thread(BeautifulSoup, html, "html.parser")
 
             # Find Next.js data
             next_data = soup.find("script", {"id": "__NEXT_DATA__"})
             if not next_data:
-                _LOGGER.warning("No __NEXT_DATA__ found in NPO homepage")
+                _LOGGER.debug("No __NEXT_DATA__ found in NPO homepage")
                 return None
 
             try:
-                import json
                 data = json.loads(next_data.string)
 
                 # Navigate to trackPlaysList
@@ -109,7 +110,7 @@ class NPOClient:
                 tracks_plays = track_plays_list.get("tracksPlays", [])
 
                 if not tracks_plays:
-                    _LOGGER.warning("No tracks found in trackPlaysList")
+                    _LOGGER.debug("No tracks found in trackPlaysList")
                     return None
 
                 # First track is the most recent (currently playing or just played)
@@ -136,7 +137,7 @@ class NPOClient:
                 }
 
             except Exception as e:
-                _LOGGER.error("Failed to parse __NEXT_DATA__: %s", e)
+                _LOGGER.debug("Failed to parse __NEXT_DATA__: %s", e)
                 return None
 
     async def _scrape_onlineradiobox(self) -> Optional[dict]:
@@ -160,7 +161,7 @@ class NPOClient:
                 raise Exception(f"HTTP {resp.status}")
 
             html = await resp.text()
-            soup = BeautifulSoup(html, "html.parser")
+            soup = await asyncio.to_thread(BeautifulSoup, html, "html.parser")
 
             # Look for track info in common structures
             # onlineradiobox typically uses specific classes
@@ -195,5 +196,5 @@ class NPOClient:
                         "title": parts[1].strip(),
                     }
 
-            _LOGGER.warning("Could not find track metadata in onlineradiobox")
+            _LOGGER.debug("Could not find track metadata in onlineradiobox")
             return None
