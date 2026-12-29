@@ -1,5 +1,5 @@
 """Database manager for NPO Radio 2 Top 2000 integration."""
-import aiosqlite
+import json
 import logging
 import os
 import re
@@ -12,6 +12,8 @@ from functools import lru_cache
 from pathlib import Path
 from datetime import datetime
 from typing import Any, Optional
+
+import aiosqlite
 from rapidfuzz import fuzz
 
 from .const import (
@@ -71,16 +73,6 @@ CREATE TABLE IF NOT EXISTS fun_facts (
 );
 
 CREATE INDEX IF NOT EXISTS idx_song_id ON fun_facts(song_id);
-
--- Playlist state table (singleton)
-CREATE TABLE IF NOT EXISTS playlist_state (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    current_position INTEGER,
-    current_song_id INTEGER,
-    detected_at TIMESTAMP,
-    npo_metadata TEXT,
-    FOREIGN KEY (current_song_id) REFERENCES songs(id)
-);
 
 -- Notification rules table
 CREATE TABLE IF NOT EXISTS notification_rules (
@@ -204,6 +196,7 @@ def install_bundled_database(source_db: Path, db_path: Path) -> bool:
     Blocking; run in a thread. Returns True if the database was (re)installed.
     """
     user_data = {}
+    db_path.parent.mkdir(parents=True, exist_ok=True)
 
     if db_path.exists():
         with closing(sqlite3.connect(db_path)) as db:
@@ -244,14 +237,10 @@ class DatabaseManager:
         """Initialize database manager."""
         self.db_path = db_path
         self._song_names: Optional[list[dict]] = None
-        self._conn: Optional[aiosqlite.Connection] = None
 
     async def initialize(self) -> None:
         """Initialize database with schema."""
         _LOGGER.debug("Initializing database at %s", self.db_path)
-
-        # Ensure data directory exists
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
 
         # Connect and create schema
         async with aiosqlite.connect(self.db_path) as db:
@@ -267,43 +256,6 @@ class DatabaseManager:
                 row = await cursor.fetchone()
                 count = row[0] if row else 0
                 return count > 0
-
-    async def insert_song(
-        self,
-        position: int,
-        artist: str,
-        title: str,
-        year: Optional[int] = None,
-    ) -> int:
-        """Insert a song into the database."""
-        async with aiosqlite.connect(self.db_path) as db:
-            cursor = await db.execute(
-                """
-                INSERT OR REPLACE INTO songs (position, artist, title, year, updated_at)
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                (position, artist, title, year, datetime.now()),
-            )
-            await db.commit()
-            return cursor.lastrowid
-
-    async def insert_fun_fact(
-        self,
-        song_id: int,
-        fact_text: str,
-        fact_order: int = 1,
-    ) -> int:
-        """Insert a fun fact for a song."""
-        async with aiosqlite.connect(self.db_path) as db:
-            cursor = await db.execute(
-                """
-                INSERT INTO fun_facts (song_id, fact_text, fact_order)
-                VALUES (?, ?, ?)
-                """,
-                (song_id, fact_text, fact_order),
-            )
-            await db.commit()
-            return cursor.lastrowid
 
     async def match_song(
         self,
@@ -424,33 +376,6 @@ class DatabaseManager:
 
         return await self.get_song_by_position(row[0]) if row else None
 
-    async def get_song_by_artist_title(
-        self, artist: str, title: str
-    ) -> Optional[dict]:
-        """Get song by exact artist and title match."""
-        async with aiosqlite.connect(self.db_path) as db:
-            async with db.execute(
-                """
-                SELECT id, position, artist, title, year, cover_art_url
-                FROM songs
-                WHERE LOWER(artist) = LOWER(?) AND LOWER(title) = LOWER(?)
-                """,
-                (artist, title),
-            ) as cursor:
-                row = await cursor.fetchone()
-
-                if not row:
-                    return None
-
-                return {
-                    "id": row[0],
-                    "position": row[1],
-                    "artist": row[2],
-                    "title": row[3],
-                    "year": row[4],
-                    "cover_art_url": row[5],
-                }
-
     async def get_upcoming_songs(
         self,
         current_position: int,
@@ -507,41 +432,6 @@ class DatabaseManager:
                 (cover_art_url, datetime.now(), musicbrainz_id, song_id),
             )
             await db.commit()
-
-    async def update_playlist_state(
-        self,
-        position: int,
-        song_id: int,
-        npo_metadata: str,
-    ) -> None:
-        """Update current playlist state (singleton row)."""
-        async with aiosqlite.connect(self.db_path) as db:
-            await db.execute(
-                """
-                INSERT OR REPLACE INTO playlist_state (id, current_position, current_song_id, detected_at, npo_metadata)
-                VALUES (1, ?, ?, ?, ?)
-                """,
-                (position, song_id, datetime.now(), npo_metadata),
-            )
-            await db.commit()
-
-    async def get_playlist_state(self) -> Optional[dict]:
-        """Get current playlist state."""
-        async with aiosqlite.connect(self.db_path) as db:
-            async with db.execute(
-                "SELECT current_position, current_song_id, detected_at, npo_metadata FROM playlist_state WHERE id = 1"
-            ) as cursor:
-                row = await cursor.fetchone()
-
-                if not row:
-                    return None
-
-                return {
-                    "current_position": row[0],
-                    "current_song_id": row[1],
-                    "detected_at": row[2],
-                    "npo_metadata": row[3],
-                }
 
     async def get_song_names(self) -> list[dict]:
         """Get the artist and title of all songs in the current edition."""
@@ -620,31 +510,12 @@ class DatabaseManager:
         ) as cursor:
             return [{"year": row[0], "position": row[1]} async for row in cursor]
 
-    async def add_position_history(
-        self,
-        song_id: int,
-        year: int,
-        position: int,
-    ) -> None:
-        """Add or update position history for a song."""
-        async with aiosqlite.connect(self.db_path) as db:
-            await db.execute(
-                """
-                INSERT OR REPLACE INTO position_history (song_id, year, position)
-                VALUES (?, ?, ?)
-                """,
-                (song_id, year, position),
-            )
-            await db.commit()
-
     async def get_notification_settings(self) -> dict:
         """
         Get the notification settings of version 0.3.6 and older.
 
         Returns dict with notification_targets, notify_current_song, etc.
         """
-        import json
-
         async with aiosqlite.connect(self.db_path) as db:
             async with db.execute(
                 """
@@ -671,9 +542,3 @@ class DatabaseManager:
                     "notify_upcoming_song": bool(row[2]),
                     "upcoming_notify_positions": json.loads(row[3]) if row[3] else [1, 2, 3],
                 }
-
-    async def close(self) -> None:
-        """Close database connection."""
-        if self._conn:
-            await self._conn.close()
-            self._conn = None

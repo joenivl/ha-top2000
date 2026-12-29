@@ -1,6 +1,5 @@
 """DataUpdateCoordinator for NPO Top 2000 integration."""
 import logging
-import json
 from datetime import datetime, timedelta
 from typing import Optional
 from zoneinfo import ZoneInfo
@@ -209,14 +208,7 @@ class Top2000DataUpdateCoordinator(DataUpdateCoordinator):
                 npo_cover_url = None if estimated else npo_metadata.get("cover_art_url")
                 await self._update_cover_art(song_match, npo_cover_url)
 
-                # Step 5: Update playlist state in database
-                await self.db_manager.update_playlist_state(
-                    position=song_match["position"],
-                    song_id=song_id,
-                    npo_metadata=json.dumps(npo_metadata),
-                )
-
-                # Step 6: Check notification rules and send notifications
+                # Step 5: Check notification rules and send notifications
                 await self._async_send_notifications(song_match, bool(estimated))
 
             # Return coordinated data

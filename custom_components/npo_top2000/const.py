@@ -59,14 +59,9 @@ ATTR_FUN_FACT_3 = "fun_fact_3"
 ATTR_COVER_ART_URL = "cover_art_url"
 ATTR_DETECTED_AT = "detected_at"
 ATTR_ESTIMATED = "estimated"
-ATTR_NPO_METADATA = "npo_metadata"
 ATTR_SONGS = "songs"
 ATTR_COUNT = "count"
 ATTR_CURRENT_POSITION = "current_position"
-
-# Notification
-NOTIFICATION_TITLE = "NPO Radio 2 Top 2000"
-NOTIFICATION_ID = "npo_top2000_notification"
 
 # Notification rule types
 RULE_TYPE_ARTIST = "artist"
