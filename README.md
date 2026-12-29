@@ -12,7 +12,7 @@
   <a href="https://github.com/joenivl/ha-top2000/releases"><img src="https://img.shields.io/github/v/release/joenivl/ha-top2000?label=release&color=ff2d78" alt="Nieuwste release"></a>
   <img src="https://img.shields.io/badge/editie-2026-ff4b2b" alt="Editie 2026">
   <img src="https://img.shields.io/badge/Home%20Assistant-2026.11%2B-ffb300" alt="Home Assistant 2026.11 of nieuwer">
-  <img src="https://img.shields.io/badge/Marketplace-custom-160a2b" alt="Toe te voegen aan de Marketplace">
+  <img src="https://img.shields.io/badge/Marketplace-default-160a2b" alt="Te vinden in de Marketplace">
 </p>
 
 <p align="center">
@@ -35,8 +35,8 @@ Vereist Home Assistant 2026.11 of nieuwer. Je installeert hem via de Marketplace
 
 [![Open in de Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=joenivl&repository=ha-top2000&category=integration)
 
-1. Klik op de knop hierboven, of ga naar **Settings → Marketplace → Add from link** en vul `joenivl/ha-top2000` in
-2. Installeer "NPO Radio 2 Top 2000" en herstart Home Assistant
+1. Open de **Marketplace** in Home Assistant en zoek "NPO Radio 2 Top 2000", of klik op de knop hierboven
+2. Installeer de integratie en herstart Home Assistant
 3. Ga naar **Instellingen → Apparaten & diensten**, klik op **Integratie toevoegen** en zoek "NPO Radio 2 Top 2000"
 
 <details>
